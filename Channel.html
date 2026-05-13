@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CORE | Channels</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/svg+xml" href="/Favicon/gemini-svg.svg">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;500;800&display=swap');
+
+        :root {
+            --bg: #0f172a;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --accent: #6366f1;
+            --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --input-bg: #1e293b;
+        }
+
+        [data-theme="light"] {
+            --bg: #f1f5f9;
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --accent: #4f46e5;
+            --glass: rgba(0, 0, 0, 0.02);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --input-bg: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; transition: background 0.3s ease, color 0.3s ease; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* ── HEADER ── */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 30px 5%;
+        }
+        .Title-Nav { display: flex; align-items: center; }
+        .Title h1 { font-weight: 800; letter-spacing: -2px; }
+        nav a { margin-left: 30px; text-decoration: none; color: var(--text-sub); font-weight: 500; font-size: 0.9rem; }
+        nav a:hover { color: var(--accent); }
+        nav a.active { color: var(--text-main); }
+        .header-btn { display: flex; gap: 15px; align-items: center; }
+        .theme-btn { background: none; border: none; color: var(--text-main); cursor: pointer; font-size: 1.2rem; }
+        .Login-btn { padding: 10px 20px; background: transparent; border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 12px; cursor: pointer; font-family: 'Inter', sans-serif; }
+        .Signup-btn { padding: 10px 25px; background: var(--accent-gradient); border: none; color: white; border-radius: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 15px rgba(99,102,241,0.3); font-family: 'Inter', sans-serif; }
+        .hamburger { display: none; background: none; border: none; color: var(--text-main); font-size: 1.5rem; cursor: pointer; }
+
+        .mobile-menu {
+            position: fixed; top: 0; right: -100%; width: 100%; height: 100vh;
+            background: var(--bg); z-index: 2000; display: flex;
+            flex-direction: column; justify-content: center; align-items: center;
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .mobile-menu.active { right: 0; }
+        .close-menu { position: absolute; top: 30px; right: 5%; background: none; border: none; color: var(--text-main); font-size: 2rem; cursor: pointer; }
+        .mobile-menu nav { display: flex; flex-direction: column; text-align: center; gap: 30px; }
+        .mobile-menu nav a { font-size: 1.5rem; font-weight: 800; color: var(--text-main); text-decoration: none; margin-left: 0; }
+        .mobile-menu hr { border: none; border-top: 1px solid var(--glass-border); width: 50px; margin: 10px auto; }
+
+        @media (max-width: 968px) {
+            .desktop-nav, .hide-mobile { display: none; }
+            .hamburger { display: block; }
+            header { padding: 20px 5%; }
+        }
+
+        /* ── SHARED ── */
+        .label { color: var(--accent); font-weight: 800; font-size: 0.8rem; letter-spacing: 2px; display: block; margin-bottom: 14px; }
+        .Lab-Header { text-align: center; margin-bottom: 60px; }
+        .Lab-Header h1 { font-size: 2.8rem; font-weight: 800; line-height: 1.15; }
+        .Lab-Header p { color: var(--text-sub); margin-top: 16px; font-size: 1rem; max-width: 560px; margin-left: auto; margin-right: auto; line-height: 1.6; }
+
+        /* ── HERO ── */
+        .Hero-section {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 80px 5% 100px; gap: 60px;
+        }
+        .Hero-text { flex: 1; }
+        .Hero-text h1 { font-size: 3.5rem; line-height: 1.1; margin-bottom: 25px; font-weight: 800; }
+        .Hero-text b { background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .Hero-text p { font-size: 1.1rem; color: var(--text-sub); margin-bottom: 40px; max-width: 500px; line-height: 1.6; }
+        .Hero-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+        .Hero-image { flex: 1; }
+
+        /* Hero Dashboard Mockup */
+        .Hero-Dashboard {
+            background: var(--input-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+        }
+        .Dash-Topbar {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 24px; padding-bottom: 18px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .Dash-Topbar span { font-weight: 800; font-size: 0.95rem; }
+        .Dash-Sync {
+            font-size: 0.72rem; color: #22c55e; font-weight: 700;
+            background: rgba(34,197,94,0.1); padding: 4px 12px;
+            border-radius: 20px; border: 1px solid rgba(34,197,94,0.25);
+        }
+        .Dash-Total {
+            text-align: center; margin-bottom: 24px;
+        }
+        .Dash-Total-Label { color: var(--text-sub); font-size: 0.78rem; margin-bottom: 6px; }
+        .Dash-Total-Value {
+            font-size: 2.6rem; font-weight: 800;
+            background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .Dash-Total-Sub { color: #22c55e; font-size: 0.78rem; margin-top: 4px; font-weight: 600; }
+        .Dash-Channels { display: flex; flex-direction: column; gap: 12px; }
+        .Dash-Channel-Row {
+            display: flex; align-items: center; gap: 14px;
+            padding: 12px 16px; background: var(--glass);
+            border: 1px solid var(--glass-border); border-radius: 12px;
+        }
+        .Dash-Channel-Icon {
+            width: 36px; height: 36px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; flex-shrink: 0;
+        }
+        .yt  { background: rgba(255,0,0,0.15); color: #ff4444; }
+        .sp  { background: rgba(30,215,96,0.15); color: #1ed760; }
+        .pt  { background: rgba(255,102,0,0.15); color: #ff6600; }
+        .tw  { background: rgba(145,71,255,0.15); color: #9147ff; }
+        .Dash-Channel-Info { flex: 1; }
+        .Dash-Channel-Name { font-size: 0.82rem; font-weight: 700; }
+        .Dash-Channel-Sub { font-size: 0.7rem; color: var(--text-sub); margin-top: 2px; }
+        .Dash-Channel-Amount { font-size: 0.88rem; font-weight: 800; color: var(--text-main); }
+        .Dash-Bar-Wrap { width: 60px; }
+        .Dash-Bar { height: 4px; background: var(--glass-border); border-radius: 99px; overflow: hidden; }
+        .Dash-Bar-Fill { height: 100%; border-radius: 99px; background: var(--accent-gradient); }
+
+        /* ── STATS BAR ── */
+        .Stats-Section {
+            display: flex; justify-content: space-around; padding: 60px 8%;
+            text-align: center; border-top: 1px solid var(--glass-border);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .Stat-Box h2 {
+            font-size: 3rem;
+            background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+        .Stat-Box p { color: var(--text-sub); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 8px; }
+
+        /* ── PLATFORM GRID ── */
+        .Platform-Section { padding: 100px 8%; }
+        .Platform-Grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+        }
+        .Platform-Card {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: 20px; padding: 32px 28px;
+            display: flex; align-items: flex-start; gap: 20px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+        .Platform-Card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(99,102,241,0.12);
+            border-color: var(--accent);
+        }
+        .Platform-Icon-Wrap {
+            width: 52px; height: 52px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; flex-shrink: 0;
+        }
+        .p-yt  { background: rgba(255,0,0,0.12); color: #ff4444; }
+        .p-sp  { background: rgba(30,215,96,0.12); color: #1ed760; }
+        .p-tw  { background: rgba(145,71,255,0.12); color: #9147ff; }
+        .p-pt  { background: rgba(255,102,0,0.12); color: #ff6600; }
+        .p-as  { background: rgba(19,196,232,0.12); color: #13c4e8; }
+        .p-tk  { background: rgba(254,44,85,0.12); color: #fe2c55; }
+        .p-ap  { background: rgba(252,60,68,0.12); color: #fc3c44; }
+        .p-sb  { background: rgba(255,104,2,0.12); color: #ff6802; }
+        .p-kd  { background: rgba(255,153,0,0.12); color: #ff9900; }
+        .Platform-Info h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 6px; }
+        .Platform-Info p { color: var(--text-sub); font-size: 0.82rem; line-height: 1.5; margin-bottom: 10px; }
+        .Platform-Tag {
+            display: inline-block; font-size: 0.68rem; font-weight: 700;
+            padding: 3px 10px; border-radius: 20px;
+            background: rgba(99,102,241,0.1); color: var(--accent);
+            border: 1px solid rgba(99,102,241,0.2);
+        }
+
+        /* ── UNIFIED DASHBOARD ── */
+        .Dashboard-Section {
+            padding: 100px 8%;
+            background: var(--glass);
+            border-top: 1px solid var(--glass-border);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .Dashboard-Layout {
+            display: grid; grid-template-columns: 1fr 1.2fr; gap: 70px; align-items: center;
+        }
+        .Dashboard-Text .label { margin-bottom: 14px; }
+        .Dashboard-Text h1 { font-size: 2.6rem; font-weight: 800; line-height: 1.15; margin-bottom: 20px; }
+        .Dashboard-Text p { color: var(--text-sub); font-size: 1rem; line-height: 1.7; margin-bottom: 30px; }
+        .Dash-Feature { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+        .Dash-Feature-Icon {
+            width: 44px; height: 44px; border-radius: 12px;
+            background: rgba(99,102,241,0.12); display: flex;
+            align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .Dash-Feature-Icon i { color: var(--accent); font-size: 1.1rem; }
+        .Dash-Feature-Text h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
+        .Dash-Feature-Text p { color: var(--text-sub); font-size: 0.85rem; line-height: 1.5; margin: 0; }
+
+        /* Full Dashboard Mockup */
+        .Full-Dashboard {
+            background: var(--input-bg); border: 1px solid var(--glass-border);
+            border-radius: 24px; padding: 28px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.35);
+        }
+        .FD-Header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 22px;
+        }
+        .FD-Header span { font-weight: 800; font-size: 0.9rem; }
+        .FD-Header-Right { display: flex; gap: 8px; }
+        .FD-Pill {
+            font-size: 0.7rem; font-weight: 600; padding: 5px 12px;
+            border-radius: 20px; border: 1px solid var(--glass-border);
+            color: var(--text-sub); cursor: pointer;
+        }
+        .FD-Pill.active-pill { background: var(--accent-gradient); color: white; border-color: transparent; }
+        .FD-Summary-Row {
+            display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 22px;
+        }
+        .FD-Summary-Box {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: 12px; padding: 14px; text-align: center;
+        }
+        .FD-Summary-Val {
+            font-size: 1.3rem; font-weight: 800;
+            background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .FD-Summary-Lbl { font-size: 0.68rem; color: var(--text-sub); margin-top: 3px; }
+        /* Mini bar chart */
+        .FD-Chart { display: flex; align-items: flex-end; gap: 6px; height: 70px; margin-bottom: 22px; }
+        .FD-Bar-Col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .FD-Bar-Block {
+            width: 100%; border-radius: 6px 6px 0 0;
+            background: rgba(99,102,241,0.2); transition: background 0.2s;
+        }
+        .FD-Bar-Block.active-bar { background: var(--accent-gradient); }
+        .FD-Bar-Label { font-size: 0.6rem; color: var(--text-sub); }
+        .FD-Channels-List { display: flex; flex-direction: column; gap: 10px; }
+        .FD-Channel-Item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 14px; background: var(--glass);
+            border: 1px solid var(--glass-border); border-radius: 10px;
+        }
+        .FD-Ch-Icon {
+            width: 30px; height: 30px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0;
+        }
+        .FD-Ch-Name { font-size: 0.78rem; font-weight: 600; flex: 1; }
+        .FD-Ch-Val { font-size: 0.78rem; font-weight: 800; }
+        .FD-Ch-Change { font-size: 0.68rem; color: #22c55e; font-weight: 600; }
+
+        /* ── CHANNEL LIQUIDITY ── */
+        .Liquidity-Section { padding: 100px 8%; }
+        .Liquidity-Grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px;
+        }
+        .Liquidity-Card {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: 24px; padding: 40px 32px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .Liquidity-Card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 40px rgba(99,102,241,0.15);
+        }
+        .Liq-Icon-Wrap {
+            width: 56px; height: 56px; border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem; margin-bottom: 20px;
+        }
+        .Liquidity-Card h3 { font-size: 1.05rem; font-weight: 800; margin-bottom: 10px; }
+        .Liquidity-Card .channel-source {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-size: 0.78rem; font-weight: 700; margin-bottom: 14px;
+            padding: 5px 12px; border-radius: 20px;
+            border: 1px solid var(--glass-border); color: var(--text-sub);
+        }
+        .Liquidity-Card p { color: var(--text-sub); font-size: 0.88rem; line-height: 1.6; margin-bottom: 20px; }
+        .Liq-Stat { font-size: 1.6rem; font-weight: 800; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .Liq-Stat-Label { color: var(--text-sub); font-size: 0.75rem; margin-top: 4px; }
+
+        /* ── FAQ ── */
+        .FAQ-Section { padding: 100px 8%; background: var(--glass); border-top: 1px solid var(--glass-border); }
+        .FAQ-Grid { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+        .FAQ-Item { background: var(--bg); border: 1px solid var(--glass-border); border-radius: 16px; overflow: hidden; }
+        .FAQ-Question {
+            width: 100%; background: transparent; border: none; color: var(--text-main);
+            padding: 24px 28px; text-align: left; display: flex; justify-content: space-between;
+            align-items: center; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+            font-family: 'Inter', sans-serif;
+        }
+        .FAQ-Question i { color: var(--accent); font-size: 0.85rem; transition: transform 0.3s ease; }
+        .FAQ-Question.open i { transform: rotate(180deg); }
+        .FAQ-Answer {
+            max-height: 0; overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.3s ease;
+            padding: 0 28px; color: var(--text-sub); font-size: 0.9rem; line-height: 1.7;
+        }
+        .FAQ-Answer.open { max-height: 220px; padding: 0 28px 24px; }
+
+        /* ── FINAL CTA ── */
+        .Final-CTA { padding: 100px 8%; }
+        .CTA-Box {
+            background: var(--accent-gradient); padding: 80px;
+            border-radius: 40px; text-align: center; color: white;
+        }
+        .CTA-Box h1 { font-size: 3rem; margin-bottom: 20px; }
+        .CTA-Box p { margin-bottom: 40px; opacity: 0.9; font-size: 1.2rem; }
+        .CTA-Box .Signup-btn { background: white; color: var(--accent); padding: 18px 40px; font-size: 1.1rem; box-shadow: none; }
+
+        /* ── FOOTER ── */
+        footer { padding: 80px 8% 40px; border-top: 1px solid var(--glass-border); }
+        .Footer-Content { display: flex; justify-content: space-between; padding-bottom: 60px; border-bottom: 1px solid var(--glass-border); }
+        .Footer-Brand p { color: var(--text-sub); max-width: 250px; margin-top: 10px; }
+        .Footer-Links { display: flex; gap: 80px; }
+        .Link-Group h4 { margin-bottom: 20px; font-size: 0.9rem; }
+        .Link-Group a { display: block; text-decoration: none; color: var(--text-sub); margin-bottom: 12px; font-size: 0.85rem; }
+        .Link-Group a:hover { color: var(--accent); }
+        .Footer-Bottom { padding-top: 30px; text-align: center; color: var(--text-sub); font-size: 0.8rem; }
+
+        /* ── ANIMATIONS ── */
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-up-fade-in  { animation: slideUpFade 0.6s ease forwards; }
+        .slide-up-fade-in1 { animation: slideUpFade 0.6s ease forwards 0.2s; opacity: 0; }
+        .slide-up-fade-in2 { animation: slideUpFade 0.6s ease forwards 0.4s; opacity: 0; }
+        .slide-up-fade-in3 { animation: slideUpFade 0.6s ease forwards 0.6s; opacity: 0; }
+        .reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.7s ease, transform 0.7s ease; }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 968px) {
+            .Hero-section { flex-direction: column; text-align: center; }
+            .Hero-text p { margin: 0 auto 40px; }
+            .Hero-btns { justify-content: center; }
+            .Platform-Grid { grid-template-columns: 1fr 1fr; }
+            .Dashboard-Layout { grid-template-columns: 1fr; }
+            .Liquidity-Grid { grid-template-columns: 1fr; }
+            .Stats-Section { flex-wrap: wrap; gap: 40px; }
+            .CTA-Box { padding: 50px 30px; }
+            .CTA-Box h1 { font-size: 2rem; }
+            .Footer-Content { flex-direction: column; gap: 40px; }
+            .Footer-Links { gap: 40px; }
+        }
+        @media (max-width: 600px) {
+            .Platform-Grid { grid-template-columns: 1fr; }
+            .FD-Summary-Row { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header class="slide-up-fade-in">
+    <div class="Title-Nav">
+        <div class="Title"><h1>CORE<span>.</span></h1></div>
+        <nav class="desktop-nav">
+            <a href="/index.html">Home</a>
+            <a href="/Manuscript.html">Manuscripts</a>
+            <a href="#" class="active">Channels</a>
+            <a href="#">Equity</a>
+            <a href="#">Wealth Lab</a>
+        </nav>
+    </div>
+    <div class="header-btn">
+        <button id="theme-toggle" class="theme-btn"><i class="fa-solid fa-moon"></i></button>
+        <a href="/SignupLogin/Login.html"><button class="Login-btn hide-mobile">Login</button></a>
+        <a href="/SignupLogin/Signup.html"><button class="Signup-btn hide-mobile">Start Creating</button></a>
+        <button class="hamburger" id="menu-open"><i class="fa-solid fa-bars-staggered"></i></button>
+    </div>
+    <div class="mobile-menu" id="mobile-menu">
+        <button class="close-menu" id="menu-close"><i class="fa-solid fa-xmark"></i></button>
+        <nav>
+            <a href="/index.html">Home</a>
+            <a href="/Manuscript.html">Manuscripts</a>
+            <a href="#" class="active">Channels</a>
+            <a href="#">Equity</a>
+            <a href="#">Wealth Lab</a>
+            <hr>
+            <button class="Signup-btn">Start Creating</button>
+        </nav>
+    </div>
+</header>
+
+<main>
+
+    <!-- ── HERO ── -->
+    <section class="Hero-section">
+        <div class="Hero-text">
+            <span class="label slide-up-fade-in1">CHANNEL INTELLIGENCE</span>
+            <h1 class="slide-up-fade-in1">Every platform you own, <br><b>one place to grow it.</b></h1>
+            <p class="slide-up-fade-in2">Connect your YouTube, Spotify, Patreon, and more. CORE unifies your revenue streams into a single financial command center — then puts that capital to work.</p>
+            <div class="Hero-btns slide-up-fade-in3">
+                <button class="Signup-btn">Connect Your First Channel ↗</button>
+                <button class="Login-btn">View Demo</button>
+            </div>
+        </div>
+        <div class="Hero-image slide-up-fade-in3">
+            <!-- Hero Dashboard Mockup -->
+            <div class="Hero-Dashboard">
+                <div class="Dash-Topbar">
+                    <span>Revenue Overview</span>
+                    <span class="Dash-Sync">● Live Sync</span>
+                </div>
+                <div class="Dash-Total">
+                    <div class="Dash-Total-Label">TOTAL THIS MONTH</div>
+                    <div class="Dash-Total-Value">$14,820</div>
+                    <div class="Dash-Total-Sub">↑ +18.4% vs last month</div>
+                </div>
+                <div class="Dash-Channels">
+                    <div class="Dash-Channel-Row">
+                        <div class="Dash-Channel-Icon yt"><i class="fa-brands fa-youtube"></i></div>
+                        <div class="Dash-Channel-Info">
+                            <div class="Dash-Channel-Name">YouTube · AdSense</div>
+                            <div class="Dash-Channel-Sub">1.2M subscribers</div>
+                        </div>
+                        <div class="Dash-Bar-Wrap"><div class="Dash-Bar"><div class="Dash-Bar-Fill" style="width:82%"></div></div></div>
+                        <div class="Dash-Channel-Amount">$7,340</div>
+                    </div>
+                    <div class="Dash-Channel-Row">
+                        <div class="Dash-Channel-Icon sp"><i class="fa-brands fa-spotify"></i></div>
+                        <div class="Dash-Channel-Info">
+                            <div class="Dash-Channel-Name">Spotify · Streaming</div>
+                            <div class="Dash-Channel-Sub">340k monthly listeners</div>
+                        </div>
+                        <div class="Dash-Bar-Wrap"><div class="Dash-Bar"><div class="Dash-Bar-Fill" style="width:48%"></div></div></div>
+                        <div class="Dash-Channel-Amount">$3,210</div>
+                    </div>
+                    <div class="Dash-Channel-Row">
+                        <div class="Dash-Channel-Icon pt"><i class="fa-brands fa-patreon"></i></div>
+                        <div class="Dash-Channel-Info">
+                            <div class="Dash-Channel-Name">Patreon · Members</div>
+                            <div class="Dash-Channel-Sub">2,840 patrons</div>
+                        </div>
+                        <div class="Dash-Bar-Wrap"><div class="Dash-Bar"><div class="Dash-Bar-Fill" style="width:35%"></div></div></div>
+                        <div class="Dash-Channel-Amount">$2,840</div>
+                    </div>
+                    <div class="Dash-Channel-Row">
+                        <div class="Dash-Channel-Icon tw"><i class="fa-brands fa-twitch"></i></div>
+                        <div class="Dash-Channel-Info">
+                            <div class="Dash-Channel-Name">Twitch · Subs & Bits</div>
+                            <div class="Dash-Channel-Sub">18k followers</div>
+                        </div>
+                        <div class="Dash-Bar-Wrap"><div class="Dash-Bar"><div class="Dash-Bar-Fill" style="width:15%"></div></div></div>
+                        <div class="Dash-Channel-Amount">$1,430</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── STATS BAR ── -->
+    <section class="Stats-Section">
+        <div class="Stat-Box reveal">
+            <h2>14</h2>
+            <p>Platforms Supported</p>
+        </div>
+        <div class="Stat-Box reveal">
+            <h2>$890M+</h2>
+            <p>Revenue Tracked</p>
+        </div>
+        <div class="Stat-Box reveal">
+            <h2>60s</h2>
+            <p>Sync Frequency</p>
+        </div>
+        <div class="Stat-Box reveal">
+            <h2>99.9%</h2>
+            <p>Uptime Guaranteed</p>
+        </div>
+    </section>
+
+    <!-- ── PLATFORM INTEGRATION GRID ── -->
+    <section class="Platform-Section">
+        <div class="Lab-Header reveal">
+            <span class="label">PLATFORM INTEGRATIONS</span>
+            <h1>Every channel. Every revenue stream.</h1>
+            <p>One-click connections to the platforms that power the creator economy. More added every month.</p>
+        </div>
+        <div class="Platform-Grid">
+            <div class="Platform-Card reveal">
+                <div class="Platform-Icon-Wrap p-yt"><i class="fa-brands fa-youtube"></i></div>
+                <div class="Platform-Info">
+                    <h3>YouTube</h3>
+                    <p>Pull AdSense revenue, CPM trends, and subscriber growth. Unlock advances against future ad earnings.</p>
+                    <span class="Platform-Tag">AdSense Advance</span>
+                </div>
+            </div>
+            <div class="Platform-Card reveal">
+                <div class="Platform-Icon-Wrap p-sp"><i class="fa-brands fa-spotify"></i></div>
+                <div class="Platform-Info">
+                    <h3>Spotify</h3>
+                    <p>Sync streaming royalties and listener analytics. Access capital against projected monthly payouts.</p>
+                    <span class="Platform-Tag">Royalty Advance</span>
+                </div>
+            </div>
+            <div class="Platform-Card reveal">
+                <div class="Platform-Icon-Wrap p-tw"><i class="fa-brands fa-twitch"></i></div>
+                <div class="Platform-Info">
+                    <h3>Twitch</h3>
+                    <p>Track subscriptions, bits, and ad revenue in real time. Build a financial baseline from your streams.</p>
+                    <span class="Platform-Tag">Sub Revenue</span>
+                </div>
+            </div>
+            <div class="Platform-Card reveal">
+                <div class="Platform-Icon-Wrap p-pt"><i class="fa-brands fa-patreon"></i></div>
+                <div class="Platform-Info">
+                    <h3>Patreon</h3>
+                    <p>Sync membership income and patron data. Use recurring revenue as collateral for instant liquidity.</p>
+                    <span class="Platform-Tag">Subscription Credit</span>
+                </div>
+            </div>
+            <div class="Platform-Card reveal">
+                <div class="Platform-Icon-Wrap p-tk"><i class="fa-brands fa-tiktok"></i></div>
+                <div class="Platform-Info">
+                    <h3>TikTok</h3>
+                    <p>Connect your Creator Fund earnings and brand deal income. Track growth alongside revenue.</p>
+                    <span class="Platform-Tag">Creator Fund</span>
+                </div>
+            </div>
+            <div class="Platform-Card reveal">
+                <div class="Platform-Icon-Wrap p-sb"><i class="fa-solid fa-envelope-open-text"></i></div>
+                <div class="Platform-Info">
+                    <h3>Substack</h3>
+                    <p>Link paid newsletter subscriptions. CORE forecasts subscriber growth and unlocks advance payouts.</p>
+                    <span class="Platform-Tag">Newsletter Revenue</span>
+                </div>
+            </div>
+            <div class="Platform-Card reveal">
+                <div class="Platform-Icon-Wrap p-ap"><i class="fa-brands fa-apple"></i></div>
+                <div class="Platform-Info">
+                    <h3>Apple Podcasts</h3>
+                    <p>Sync podcast listener data and subscription revenue. Monetize your audience before they even grow.</p>
+                    <span class="Platform-Tag">Listener Advance</span>
+                </div>
+            </div>
+            <div class="Platform-Card reveal">
+                <div class="Platform-Icon-Wrap p-as"><i class="fa-brands fa-artstation"></i></div>
+                <div class="Platform-Info">
+                    <h3>ArtStation</h3>
+                    <p>Connect your digital art marketplace. CORE tracks sales velocity and values your creative catalog.</p>
+                    <span class="Platform-Tag">Catalog Valuation</span>
+                </div>
+            </div>
+            <div class="Platform-Card reveal">
+                <div class="Platform-Icon-Wrap p-kd"><i class="fa-brands fa-amazon"></i></div>
+                <div class="Platform-Info">
+                    <h3>Amazon KDP</h3>
+                    <p>Pull Kindle royalty data and eBook sales. Access advances against your publishing revenue pipeline.</p>
+                    <span class="Platform-Tag">Publishing Advance</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── UNIFIED DASHBOARD ── -->
+    <section class="Dashboard-Section">
+        <div class="Dashboard-Layout">
+            <div class="Dashboard-Text reveal">
+                <span class="label">THE COMMAND CENTER</span>
+                <h1>All your revenue. One intelligent dashboard.</h1>
+                <p>Stop logging into nine different platforms to understand your finances. CORE pulls everything together and turns raw data into actionable capital strategy.</p>
+                <div class="Dash-Feature">
+                    <div class="Dash-Feature-Icon"><i class="fa-solid fa-chart-bar"></i></div>
+                    <div class="Dash-Feature-Text">
+                        <h4>Revenue Aggregation</h4>
+                        <p>Every platform's earnings combined into one clean, real-time total. Always know where you stand.</p>
+                    </div>
+                </div>
+                <div class="Dash-Feature">
+                    <div class="Dash-Feature-Icon"><i class="fa-solid fa-brain"></i></div>
+                    <div class="Dash-Feature-Text">
+                        <h4>Predictive Earnings Forecasting</h4>
+                        <p>Our model uses your 90-day history to project your next 12 months with accuracy you can act on.</p>
+                    </div>
+                </div>
+                <div class="Dash-Feature">
+                    <div class="Dash-Feature-Icon"><i class="fa-solid fa-rotate"></i></div>
+                    <div class="Dash-Feature-Text">
+                        <h4>Automatic Reinvestment Routing</h4>
+                        <p>Set rules once. CORE automatically routes a percentage of each payout into your growth engine.</p>
+                    </div>
+                </div>
+                <div class="Dash-Feature">
+                    <div class="Dash-Feature-Icon"><i class="fa-solid fa-receipt"></i></div>
+                    <div class="Dash-Feature-Text">
+                        <h4>Tax Vault Allocation</h4>
+                        <p>Every payout auto-allocates your tax reserve so you never get caught short at year end.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Full Dashboard Mockup -->
+            <div class="Full-Dashboard reveal">
+                <div class="FD-Header">
+                    <span>Channel Dashboard</span>
+                    <div class="FD-Header-Right">
+                        <span class="FD-Pill active-pill">30D</span>
+                        <span class="FD-Pill">90D</span>
+                        <span class="FD-Pill">1Y</span>
+                    </div>
+                </div>
+                <div class="FD-Summary-Row">
+                    <div class="FD-Summary-Box">
+                        <div class="FD-Summary-Val">$14.8k</div>
+                        <div class="FD-Summary-Lbl">Total Revenue</div>
+                    </div>
+                    <div class="FD-Summary-Box">
+                        <div class="FD-Summary-Val">4</div>
+                        <div class="FD-Summary-Lbl">Channels Live</div>
+                    </div>
+                    <div class="FD-Summary-Box">
+                        <div class="FD-Summary-Val">+18%</div>
+                        <div class="FD-Summary-Lbl">MoM Growth</div>
+                    </div>
+                </div>
+                <!-- Mini bar chart -->
+                <div class="FD-Chart">
+                    <div class="FD-Bar-Col"><div class="FD-Bar-Block" style="height:38px"></div><span class="FD-Bar-Label">Nov</span></div>
+                    <div class="FD-Bar-Col"><div class="FD-Bar-Block" style="height:50px"></div><span class="FD-Bar-Label">Dec</span></div>
+                    <div class="FD-Bar-Col"><div class="FD-Bar-Block" style="height:44px"></div><span class="FD-Bar-Label">Jan</span></div>
+                    <div class="FD-Bar-Col"><div class="FD-Bar-Block" style="height:55px"></div><span class="FD-Bar-Label">Feb</span></div>
+                    <div class="FD-Bar-Col"><div class="FD-Bar-Block" style="height:48px"></div><span class="FD-Bar-Label">Mar</span></div>
+                    <div class="FD-Bar-Col"><div class="FD-Bar-Block active-bar" style="height:65px"></div><span class="FD-Bar-Label">Apr</span></div>
+                </div>
+                <div class="FD-Channels-List">
+                    <div class="FD-Channel-Item">
+                        <div class="FD-Ch-Icon yt"><i class="fa-brands fa-youtube"></i></div>
+                        <span class="FD-Ch-Name">YouTube</span>
+                        <span class="FD-Ch-Val">$7,340</span>
+                        <span class="FD-Ch-Change">↑ 22%</span>
+                    </div>
+                    <div class="FD-Channel-Item">
+                        <div class="FD-Ch-Icon sp"><i class="fa-brands fa-spotify"></i></div>
+                        <span class="FD-Ch-Name">Spotify</span>
+                        <span class="FD-Ch-Val">$3,210</span>
+                        <span class="FD-Ch-Change">↑ 11%</span>
+                    </div>
+                    <div class="FD-Channel-Item">
+                        <div class="FD-Ch-Icon pt"><i class="fa-brands fa-patreon"></i></div>
+                        <span class="FD-Ch-Name">Patreon</span>
+                        <span class="FD-Ch-Val">$2,840</span>
+                        <span class="FD-Ch-Change">↑ 8%</span>
+                    </div>
+                    <div class="FD-Channel-Item">
+                        <div class="FD-Ch-Icon tw"><i class="fa-brands fa-twitch"></i></div>
+                        <span class="FD-Ch-Name">Twitch</span>
+                        <span class="FD-Ch-Val">$1,430</span>
+                        <span class="FD-Ch-Change">↑ 5%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── CHANNEL-SPECIFIC LIQUIDITY ── -->
+    <section class="Liquidity-Section">
+        <div class="Lab-Header reveal">
+            <span class="label">CHANNEL LIQUIDITY</span>
+            <h1>Each channel unlocks a different product</h1>
+            <p>CORE maps your connected platforms to the financial products that fit them best. No blanket loans — precision capital.</p>
+        </div>
+        <div class="Liquidity-Grid">
+            <div class="Liquidity-Card reveal">
+                <div class="Liq-Icon-Wrap p-yt"><i class="fa-brands fa-youtube"></i></div>
+                <h3>YouTube → AdSense Advance</h3>
+                <span class="channel-source"><i class="fa-solid fa-bolt"></i> Instant · No credit check</span>
+                <p>We analyze your last 90 days of AdSense data and offer you an advance on your next 6 months of projected earnings — deposited in hours, not weeks.</p>
+                <div class="Liq-Stat">Up to $50,000</div>
+                <div class="Liq-Stat-Label">Typical advance range</div>
+            </div>
+            <div class="Liquidity-Card reveal">
+                <div class="Liq-Icon-Wrap p-sp"><i class="fa-brands fa-spotify"></i></div>
+                <h3>Spotify → Streaming Royalty Advance</h3>
+                <span class="channel-source"><i class="fa-solid fa-bolt"></i> Advance in 48hrs</span>
+                <p>Turn future streaming royalties into cash today. Whether you have 10k or 10M monthly listeners, we price your catalog and advance against it.</p>
+                <div class="Liq-Stat">Up to $30,000</div>
+                <div class="Liq-Stat-Label">Typical advance range</div>
+            </div>
+            <div class="Liquidity-Card reveal">
+                <div class="Liq-Icon-Wrap p-pt"><i class="fa-brands fa-patreon"></i></div>
+                <h3>Patreon → Subscription-Backed Credit</h3>
+                <span class="channel-source"><i class="fa-solid fa-bolt"></i> Recurring collateral</span>
+                <p>Your monthly Patreon income is predictable — we use it as collateral. Access a revolving credit line that scales automatically as your patron count grows.</p>
+                <div class="Liq-Stat">Up to 6× MRR</div>
+                <div class="Liq-Stat-Label">Credit line multiplier</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── FAQ ── -->
+    <section class="FAQ-Section">
+        <div class="Lab-Header reveal">
+            <span class="label">GOT QUESTIONS</span>
+            <h1>Everything about Channels</h1>
+        </div>
+        <div class="FAQ-Grid">
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">Is my account data safe when I connect a platform? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">Yes. We use read-only OAuth connections to every platform — meaning we can see your revenue data but we can never post, delete, or modify anything on your behalf. Your credentials are never stored on our servers.</div>
+            </div>
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">Which platforms are currently supported? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">We currently support YouTube, Spotify, Twitch, Patreon, TikTok, Substack, Apple Podcasts, ArtStation, and Amazon KDP. We add new integrations monthly — join the waitlist to request a platform and get notified when it launches.</div>
+            </div>
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">How often does CORE sync my revenue data? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">Revenue data syncs every 60 seconds for platforms with real-time APIs (YouTube, Twitch). Platforms with daily or monthly payout cycles (Spotify, Patreon) sync as soon as new data is available from their systems — typically within hours of each payout cycle.</div>
+            </div>
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">Can I disconnect a platform at any time? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">Absolutely. You can disconnect any platform from your dashboard instantly. If you have an active liquidity advance tied to that channel, your repayment schedule continues as agreed, but the data connection itself is severed immediately.</div>
+            </div>
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">Do I need a minimum following or revenue to connect? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">No minimums to connect and track. Liquidity products activate once your connected platform shows a consistent 90-day revenue history. The Emerging plan lets you connect unlimited channels and build that history from day one — for free.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── FINAL CTA ── -->
+    <section class="Final-CTA">
+        <div class="CTA-Box reveal">
+            <h1>Your channels are worth more connected.</h1>
+            <p>Link your first platform in under 60 seconds. No credit card required.</p>
+            <button class="Signup-btn">Connect Your First Channel ↗</button>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    <div class="Footer-Content">
+        <div class="Footer-Brand">
+            <h2>CORE<span style="color:var(--accent)">.</span></h2>
+            <p>The OS for the New Creative Economy.</p>
+        </div>
+        <div class="Footer-Links">
+            <div class="Link-Group">
+                <h4>Platform</h4>
+                <a href="#">Manuscripts</a>
+                <a href="#">Channels</a>
+                <a href="#">Pricing</a>
+            </div>
+            <div class="Link-Group">
+                <h4>Company</h4>
+                <a href="#">About</a>
+                <a href="#">Careers</a>
+                <a href="#">Legal</a>
+            </div>
+        </div>
+    </div>
+    <div class="Footer-Bottom">
+        <p>&copy; 2026 CORE TECH. Designed for the ambitious creator.</p>
+    </div>
+</footer>
+
+<script>
+    // Theme toggle
+    const toggle = document.getElementById('theme-toggle');
+    const html = document.documentElement;
+    toggle.addEventListener('click', () => {
+        const isDark = html.getAttribute('data-theme') === 'dark';
+        html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        toggle.innerHTML = isDark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+    });
+
+    // Mobile menu
+    document.getElementById('menu-open').addEventListener('click', () => {
+        document.getElementById('mobile-menu').classList.add('active');
+    });
+    document.getElementById('menu-close').addEventListener('click', () => {
+        document.getElementById('mobile-menu').classList.remove('active');
+    });
+
+    // Scroll reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+    }, { threshold: 0.12 });
+    reveals.forEach(el => observer.observe(el));
+
+    // FAQ accordion
+    document.querySelectorAll('.FAQ-Question').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const answer = btn.nextElementSibling;
+            const isOpen = answer.classList.contains('open');
+            document.querySelectorAll('.FAQ-Answer').forEach(a => a.classList.remove('open'));
+            document.querySelectorAll('.FAQ-Question').forEach(b => b.classList.remove('open'));
+            if (!isOpen) { answer.classList.add('open'); btn.classList.add('open'); }
+        });
+    });
+</script>
+
+</body>
+</html>

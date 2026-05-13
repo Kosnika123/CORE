@@ -1,0 +1,384 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;500;800&display=swap');
+
+:root {
+    --bg: #0f172a;
+    --text-main: #f8fafc;
+    --text-sub: #94a3b8;
+    --accent: #6366f1;
+    --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+    --glass: rgba(255, 255, 255, 0.03);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --input-bg: #1e293b;
+}
+
+[data-theme="light"] {
+    --bg: #f1f5f9;
+    --text-main: #0f172a;
+    --text-sub: #475569;
+    --accent: #4f46e5;
+    --glass: rgba(0, 0, 0, 0.02);
+    --glass-border: rgba(0, 0, 0, 0.1);
+    --input-bg: #ffffff;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; transition: background 0.3s ease, color 0.3s ease; }
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg);
+    color: var(--text-main);
+    overflow-x: hidden;
+}
+
+/* ── HEADER ── */
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 30px 5%;
+}
+.Title-Nav { display: flex; align-items: center; }
+.Title h1 { font-weight: 800; letter-spacing: -2px; }
+/* .Title span { color: var(--accent); } */
+nav a { margin-left: 30px; text-decoration: none; color: var(--text-sub); font-weight: 500; font-size: 0.9rem; }
+nav a:hover { color: var(--accent); }
+.header-btn { display: flex; gap: 15px; align-items: center; }
+.theme-btn { background: none; border: none; color: var(--text-main); cursor: pointer; font-size: 1.2rem; }
+.Login-btn { padding: 10px 20px; background: transparent; border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 12px; cursor: pointer; }
+.Signup-btn { padding: 10px 25px; background: var(--accent-gradient); border: none; color: white; border-radius: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 15px rgba(99,102,241,0.3); }
+
+/* --- Desktop Adjustments --- */
+.hamburger { display: none; background: none; border: none; color: var(--text-main); font-size: 1.5rem; cursor: pointer; }
+
+/* --- Mobile Overlay Styles --- */
+.mobile-menu {
+    position: fixed;
+    top: 0;
+    right: -100%; /* Hidden by default */
+    width: 100%;
+    height: 100vh;
+    background: var(--bg);
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.mobile-menu.active { right: 0; }
+
+.close-menu {
+    position: absolute;
+    top: 30px;
+    right: 5%;
+    background: none;
+    border: none;
+    color: var(--text-main);
+    font-size: 2rem;
+}
+
+.mobile-menu nav {
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+    gap: 30px;
+}
+
+.mobile-menu nav a {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text-main);
+    text-decoration: none;
+}
+
+.mobile-menu hr {
+    border: none;
+    border-top: 1px solid var(--glass-border);
+    width: 50px;
+    margin: 10px auto;
+}
+
+/* --- Responsive Media Queries --- */
+@media (max-width: 968px) {
+    .desktop-nav, .hide-mobile {
+        display: none;
+    }
+
+    .hamburger {
+        display: block;
+    }
+
+    header {
+        padding: 20px 5%;
+    }
+}
+
+/* ── HERO ── */
+.Hero-section { display: flex; align-items: center; padding: 60px 8%; min-height: 80vh; }
+.Hero-text { width: 50%; }
+.Hero-text h1 { font-size: 4rem; line-height: 1.1; margin-bottom: 20px; }
+.Hero-text p { color: var(--text-sub); font-size: 1.1rem; line-height: 1.6; margin-bottom: 40px; }
+.Hero-textInput { display: flex; gap: 10px; background: var(--input-bg); padding: 8px; border-radius: 15px; width: fit-content; border: 1px solid var(--glass-border); }
+.Hero-textInput input { background: transparent; border: none; padding: 10px 15px; color: var(--text-main); outline: none; width: 250px; }
+.Hero-textInput button { background: var(--accent); color: white; border: none; padding: 12px 20px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+.Hero-image { width: 50%; }
+.Hero-image1 img { width: 100%; border-radius: 30px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+
+/* ── TRUSTED BY ── */
+.Trusted-Section { padding: 40px 8%; text-align: center; opacity: 0.6; }
+.Logo-Grid { display: flex; justify-content: center; gap: 60px; margin-top: 30px; font-size: 2.5rem; filter: grayscale(1); }
+.Logo-Grid i:hover { filter: grayscale(0); color: var(--accent); cursor: pointer; }
+
+/* ── STATS ── */
+.Stats-Section { display: flex; justify-content: space-around; padding: 60px 8%; text-align: center; border-bottom: 1px solid var(--glass-border); }
+.Stat-Box h2 { font-size: 3rem; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; }
+.Stat-Box p { color: var(--text-sub); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; }
+
+/* ── FEATURES ── */
+.Section1 { background: var(--glass); backdrop-filter: blur(20px); border-top: 1px solid var(--glass-border); padding: 80px 8%; }
+.Section1-Flex1 { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 60px; }
+.label { color: var(--accent); font-weight: 800; font-size: 0.8rem; letter-spacing: 2px; }
+.Section1-Flex2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+.Feature-Card { background: var(--glass); padding: 40px; border-radius: 20px; border: 1px solid var(--glass-border); transition: transform 0.3s ease, box-shadow 0.3s ease; }
+.Feature-Card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(99,102,241,0.15); }
+.Feature-Card i { font-size: 2rem; color: var(--accent); margin-bottom: 20px; }
+.Feature-Card h3 { margin-bottom: 10px; }
+.Feature-Card p { color: var(--text-sub); font-size: 0.9rem; }
+
+/* ── HOW IT WORKS ── */
+.How-It-Works {
+    padding: 100px 8%;
+    text-align: center;
+}
+.How-It-Works .Lab-Header { margin-bottom: 70px; }
+.Steps-Grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    position: relative;
+}
+.Steps-Grid::before {
+    content: '';
+    position: absolute;
+    top: 38px;
+    left: 12.5%;
+    right: 12.5%;
+    height: 2px;
+    background: var(--accent-gradient);
+    opacity: 0.3;
+    z-index: 0;
+}
+.Step-Card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 30px 20px;
+    position: relative;
+    z-index: 1;
+}
+.Step-Number {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: var(--accent-gradient);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: white;
+    box-shadow: 0 8px 24px rgba(99,102,241,0.35);
+    flex-shrink: 0;
+}
+.Step-Card h3 { font-size: 1rem; font-weight: 700; }
+.Step-Card p { color: var(--text-sub); font-size: 0.85rem; line-height: 1.55; }
+
+/* ── TESTIMONIALS ── */
+.Testimonials {
+    padding: 100px 8%;
+    background: var(--glass);
+    border-top: 1px solid var(--glass-border);
+    border-bottom: 1px solid var(--glass-border);
+}
+.Testimonials .Lab-Header { text-align: center; margin-bottom: 60px; }
+.Testimonial-Grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 30px;
+}
+.Testimonial-Card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.Testimonial-Card:hover { transform: translateY(-5px); box-shadow: 0 16px 40px rgba(0,0,0,0.2); }
+.Stars { color: #f59e0b; font-size: 0.85rem; letter-spacing: 2px; }
+.Testimonial-Card blockquote { color: var(--text-sub); font-size: 0.95rem; line-height: 1.7; font-style: italic; flex: 1; }
+.Testimonial-Author { display: flex; align-items: center; gap: 14px; }
+.Avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--accent-gradient);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1rem;
+    color: white;
+    flex-shrink: 0;
+}
+.Author-Info strong { display: block; font-size: 0.9rem; font-weight: 700; }
+.Author-Info span { color: var(--text-sub); font-size: 0.8rem; }
+
+/* ── WEALTH LAB / PRICING ── */
+.Wealth-Lab { padding: 100px 8%; text-align: center; }
+.Lab-Header { margin-bottom: 60px; }
+.Price-Grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; max-width: 1000px; margin: 0 auto; }
+.Price-Card { background: var(--glass); padding: 50px 40px; border-radius: 24px; border: 1px solid var(--glass-border); position: relative; display: flex; flex-direction: column; align-items: center; }
+.Price-Card.featured { border: 2px solid var(--accent); transform: scale(1.05); background: rgba(99,102,241,0.05); }
+.popular-tag { position: absolute; top: -15px; background: var(--accent-gradient); padding: 5px 15px; border-radius: 20px; font-size: 0.7rem; font-weight: 800; color: white; }
+.Price { font-size: 3rem; font-weight: 800; margin: 20px 0; }
+.Price span { font-size: 1rem; color: var(--text-sub); }
+.Price-Card ul { list-style: none; text-align: left; margin-bottom: 30px; width: 100%; }
+.Price-Card li { margin-bottom: 15px; color: var(--text-sub); font-size: 0.95rem; }
+.Price-Card li i { color: var(--accent); margin-right: 10px; }
+
+/* ── COMPARE TABLE ── */
+.Compare-Section {
+    padding: 100px 8%;
+    background: var(--glass);
+    border-top: 1px solid var(--glass-border);
+}
+.Compare-Section .Lab-Header { text-align: center; margin-bottom: 60px; }
+.Compare-Table {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+.Compare-Table th {
+    padding: 18px 24px;
+    text-align: center;
+    font-weight: 800;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-sub);
+    border-bottom: 2px solid var(--glass-border);
+}
+.Compare-Table th.highlight { color: var(--accent); }
+.Compare-Table td {
+    padding: 18px 24px;
+    text-align: center;
+    border-bottom: 1px solid var(--glass-border);
+    color: var(--text-sub);
+}
+.Compare-Table td:first-child { text-align: left; color: var(--text-main); font-weight: 500; }
+.Compare-Table td .fa-check { color: #22c55e; }
+.Compare-Table td .fa-xmark { color: #ef4444; opacity: 0.5; }
+.Compare-Table tbody tr:hover { background: rgba(99,102,241,0.04); }
+
+/* ── FAQ ── */
+.FAQ-Section { padding: 100px 8%; }
+.FAQ-Section .Lab-Header { text-align: center; margin-bottom: 60px; }
+.FAQ-Grid { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.FAQ-Item {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    overflow: hidden;
+}
+.FAQ-Question {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    padding: 24px 28px;
+    text-align: left;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+}
+.FAQ-Question i { color: var(--accent); font-size: 0.85rem; transition: transform 0.3s ease; }
+.FAQ-Question.open i { transform: rotate(180deg); }
+.FAQ-Answer {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease, padding 0.3s ease;
+    padding: 0 28px;
+    color: var(--text-sub);
+    font-size: 0.9rem;
+    line-height: 1.7;
+}
+.FAQ-Answer.open { max-height: 200px; padding: 0 28px 24px; }
+
+/* ── FINAL CTA ── */
+.Final-CTA { padding: 100px 8%; }
+.CTA-Box { background: var(--accent-gradient); padding: 80px; border-radius: 40px; text-align: center; color: white; }
+.CTA-Box h1 { font-size: 3rem; margin-bottom: 20px; }
+.CTA-Box p { margin-bottom: 40px; opacity: 0.9; font-size: 1.2rem; }
+.CTA-Box .Signup-btn { background: white; color: var(--accent); padding: 18px 40px; font-size: 1.1rem; box-shadow: none; }
+
+/* ── FOOTER ── */
+footer { padding: 80px 8% 40px; border-top: 1px solid var(--glass-border); }
+.Footer-Content { display: flex; justify-content: space-between; padding-bottom: 60px; border-bottom: 1px solid var(--glass-border); }
+.Footer-Brand p { color: var(--text-sub); max-width: 250px; margin-top: 10px; }
+.Footer-Links { display: flex; gap: 80px; }
+.Link-Group h4 { margin-bottom: 20px; font-size: 0.9rem; }
+.Link-Group a { display: block; text-decoration: none; color: var(--text-sub); margin-bottom: 12px; font-size: 0.85rem; }
+.Link-Group a:hover { color: var(--accent); }
+.Footer-Bottom { padding-top: 30px; text-align: center; color: var(--text-sub); font-size: 0.8rem; }
+
+/* ── ANIMATIONS ── */
+@keyframes slideUpFade {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.slide-up-fade-in  { animation: slideUpFade 0.6s ease forwards; }
+.slide-up-fade-in1 { animation: slideUpFade 0.6s ease forwards 0.2s; opacity: 0; }
+.slide-up-fade-in2 { animation: slideUpFade 0.6s ease forwards 0.4s; opacity: 0; }
+.slide-up-fade-in3 { animation: slideUpFade 0.6s ease forwards 0.6s; opacity: 0; }
+.slide-up-fade-in4 { animation: slideUpFade 1s ease forwards 0.8s; opacity: 0; }
+
+/* scroll-triggered reveal */
+.reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+
+
+/* ── RESPONSIVE ── */
+@media (max-width: 968px) {
+    .Hero-section { flex-direction: column; text-align: center; }
+    .Hero-text, .Hero-image { width: 100%; }
+    .Hero-text h1 { font-size: 2.5rem; }
+    .Hero-textInput { margin: 0 auto; width: 100%; }
+    .Section1-Flex1 { flex-direction: column; align-items: center; text-align: center; gap: 20px; }
+    .Section1-Flex2 { grid-template-columns: 1fr; }
+    .Stats-Section { flex-wrap: wrap; gap: 40px; }
+    .Price-Card.featured { transform: scale(1); }
+    .Footer-Content { flex-direction: column; gap: 40px; }
+    .Steps-Grid { grid-template-columns: 1fr 1fr; }
+    .Steps-Grid::before { display: none; }
+    .Testimonial-Grid { grid-template-columns: 1fr; }
+    .CTA-Box { padding: 50px 30px; }
+    .CTA-Box h1 { font-size: 2rem; }
+}
+@media (max-width: 600px) {
+    .Steps-Grid { grid-template-columns: 1fr; }
+    .Compare-Table { font-size: 0.8rem; }
+    .Compare-Table th, .Compare-Table td { padding: 12px 10px; }
+}

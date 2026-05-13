@@ -1,0 +1,177 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;500;800&display=swap');
+
+:root {
+    --bg: #0f172a;
+    --text-main: #f8fafc;
+    --text-sub: #94a3b8;
+    --accent: #6366f1;
+    --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+    --glass: rgba(255, 255, 255, 0.03);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --input-bg: #1e293b;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg);
+    color: var(--text-main);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-image: radial-gradient(circle at top right, rgba(99, 102, 241, 0.15), transparent),
+                      radial-gradient(circle at bottom left, rgba(168, 85, 247, 0.1), transparent);
+}
+
+.Previous{
+    background: var(--accent-gradient);
+ border-radius: 12px;
+ border: none;
+ width: 40px;
+ color: white;
+ cursor: pointer;
+}
+
+.Previous a{
+    color: white;
+ text-decoration: none;
+}
+
+.Auth-Container {
+    width: 100%;
+    max-width: 450px;
+    padding: 20px;
+}
+
+.Auth-Box {
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    padding: 40px;
+    border-radius: 24px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    width: 550px;
+}
+
+.Form-Header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.Form-Header h2 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -2px;
+}
+
+.Form-Header span { color: var(--accent); }
+
+.Form-Header p {
+    color: var(--text-sub);
+    font-size: 0.9rem;
+    margin-top: 5px;
+}
+
+/* INPUT STYLING */
+.Input-Wrapper {
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+.Input-Group-Row {
+    display: flex;
+gap: 12px;
+}
+
+label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-sub);
+    margin-bottom: 8px;
+    margin-left: 4px;
+}
+
+input {
+    background: var(--input-bg);
+    border: 1px solid var(--glass-border);
+    padding: 12px 16px;
+    border-radius: 12px;
+    color: white;
+    font-family: inherit;
+    font-size: 0.95rem;
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+}
+
+input::placeholder {
+    color: #475569;
+}
+
+/* BUTTON STYLING */
+.Submit-Btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent-gradient);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-weight: 600;
+    font-size: 1rem;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+}
+
+.Submit-Btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+}
+
+.Submit-Btn:active {
+    transform: translateY(0);
+}
+
+.Auth-Footer {
+    text-align: center;
+    margin-top: 25px;
+    font-size: 0.85rem;
+    color: var(--text-sub);
+}
+
+.Auth-Footer a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.Auth-Footer a:hover {
+    text-decoration: underline;
+}
+
+/* ANIMATION */
+.slide-up-fade-in {
+    animation: slideUp 0.6s ease-out forwards;
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Responsive Tweak */
+@media (max-width: 480px) {
+    .Input-Group-Row { grid-template-columns: 1fr; }
+    .Auth-Box { padding: 30px 20px; }
+}
