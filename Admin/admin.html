@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CORE | Admin Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/svg+xml" href="/Favicon/gemini-svg.svg">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;500;800&display=swap');
+
+        :root {
+            --bg: #0f172a;
+            --sidebar-bg: #0a1020;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --accent: #6366f1;
+            --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            --glass: rgba(255,255,255,0.03);
+            --glass-border: rgba(255,255,255,0.08);
+            --success: #22c55e;
+            --warning: #fbbf24;
+            --danger: #ef4444;
+        }
+
+        [data-theme="light"] {
+            --bg: #f1f5f9;
+            --sidebar-bg: #ffffff;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --accent: #4f46e5;
+            --glass: rgba(0,0,0,0.02);
+            --glass-border: rgba(0,0,0,0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; transition: background 0.3s ease, color 0.3s ease; }
+
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text-main); overflow-x: hidden; }
+
+        /* ── LOADING ── */
+        .loading-screen {
+            position: fixed; inset: 0; background: var(--bg);
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; z-index: 9999; gap: 20px;
+        }
+        .loading-screen h1 { font-size: 2rem; font-weight: 800; letter-spacing: -2px; }
+        .loading-spinner { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--glass-border); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+        .loading-screen p { color: var(--text-sub); font-size: 0.85rem; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── LAYOUT ── */
+        .admin-wrap { display: flex; min-height: 100vh; }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            width: 240px; background: var(--sidebar-bg);
+            border-right: 1px solid var(--glass-border);
+            display: flex; flex-direction: column;
+            position: fixed; top: 0; left: 0; height: 100vh;
+            z-index: 100; transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+        }
+        .sidebar-logo { padding: 28px 24px 20px; border-bottom: 1px solid var(--glass-border); }
+        .sidebar-logo h1 { font-size: 1.4rem; font-weight: 800; letter-spacing: -1px; }
+        .sidebar-logo span { color: var(--accent); }
+        .sidebar-logo .admin-badge {
+            display: inline-block; font-size: 0.6rem; font-weight: 800;
+            background: rgba(239,68,68,0.15); color: var(--danger);
+            border: 1px solid rgba(239,68,68,0.3);
+            padding: 2px 8px; border-radius: 20px; margin-left: 8px;
+            letter-spacing: 1px; vertical-align: middle;
+        }
+        .sidebar-nav { flex: 1; padding: 16px 0; overflow-y: auto; }
+        .nav-section-label { font-size: 0.65rem; font-weight: 800; color: var(--text-sub); letter-spacing: 2px; text-transform: uppercase; padding: 16px 24px 8px; }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 11px 24px; font-size: 0.875rem; font-weight: 500;
+            color: var(--text-sub); cursor: pointer; text-decoration: none;
+            transition: all 0.2s ease; border: none; background: none;
+            width: 100%; font-family: 'Inter', sans-serif;
+        }
+        .nav-item:hover { color: var(--text-main); background: var(--glass); }
+        .nav-item.active { color: var(--text-main); background: rgba(99,102,241,0.1); border-right: 2px solid var(--accent); }
+        .nav-item i { font-size: 1rem; width: 18px; text-align: center; }
+        .nav-badge {
+            margin-left: auto; font-size: 0.65rem; font-weight: 800;
+            background: var(--danger); color: white;
+            padding: 2px 7px; border-radius: 20px; min-width: 20px; text-align: center;
+        }
+        .sidebar-footer { padding: 20px 24px; border-top: 1px solid var(--glass-border); }
+        .sidebar-user { display: flex; align-items: center; gap: 12px; }
+        .sidebar-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--danger); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; color: white; flex-shrink: 0; }
+        .sidebar-user-info { flex: 1; overflow: hidden; }
+        .sidebar-user-name { font-size: 0.82rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sidebar-user-role { font-size: 0.7rem; color: var(--danger); font-weight: 600; }
+        .sidebar-logout { background: none; border: none; color: var(--text-sub); cursor: pointer; font-size: 0.85rem; padding: 2px; }
+        .sidebar-logout:hover { color: var(--danger); }
+
+        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99; }
+
+        /* ── MAIN ── */
+        .main-content { margin-left: 240px; flex: 1; min-width: 0; }
+
+        /* ── TOPBAR ── */
+        .topbar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 32px; border-bottom: 1px solid var(--glass-border);
+            background: var(--sidebar-bg); position: sticky; top: 0; z-index: 50;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 16px; }
+        .menu-toggle { display: none; background: none; border: none; color: var(--text-main); font-size: 1.2rem; cursor: pointer; }
+        .topbar-title h2 { font-size: 1rem; font-weight: 800; }
+        .topbar-title p { font-size: 0.78rem; color: var(--text-sub); margin-top: 2px; }
+        .topbar-right { display: flex; align-items: center; gap: 14px; }
+        .topbar-btn { background: none; border: none; color: var(--text-sub); cursor: pointer; font-size: 1rem; position: relative; padding: 4px; }
+        .topbar-btn:hover { color: var(--text-main); }
+        .notif-dot { position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); border: 1px solid var(--sidebar-bg); }
+        .theme-btn { background: none; border: none; color: var(--text-sub); cursor: pointer; font-size: 1rem; }
+        .topbar-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--danger); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800; color: white; cursor: pointer; }
+
+        /* ── PAGE BODY ── */
+        .page-body { padding: 28px 32px; }
+
+        /* ── PAGES ── */
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* ── STAT CARDS ── */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: var(--card-bg); border: 1px solid var(--glass-border); border-radius: 16px; padding: 22px; transition: transform 0.2s ease; }
+        .stat-card:hover { transform: translateY(-2px); }
+        .stat-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+        .stat-card-icon { width: 40px; height: 40px; border-radius: 12px; background: rgba(99,102,241,0.1); display: flex; align-items: center; justify-content: center; font-size: 1rem; color: var(--accent); }
+        .stat-card-icon.red { background: rgba(239,68,68,0.1); color: var(--danger); }
+        .stat-card-icon.green { background: rgba(34,197,94,0.1); color: var(--success); }
+        .stat-card-icon.yellow { background: rgba(251,191,36,0.1); color: var(--warning); }
+        .stat-card-change { font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; }
+        .change-up { background: rgba(34,197,94,0.1); color: var(--success); }
+        .change-warn { background: rgba(251,191,36,0.1); color: var(--warning); }
+        .stat-card-val { font-size: 1.8rem; font-weight: 800; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1; margin-bottom: 6px; }
+        .stat-card-label { font-size: 0.78rem; color: var(--text-sub); }
+
+        /* ── CARD ── */
+        .card { background: var(--card-bg); border: 1px solid var(--glass-border); border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .card-title { font-size: 0.82rem; font-weight: 800; color: var(--text-sub); text-transform: uppercase; letter-spacing: 1px; }
+        .card-action { font-size: 0.78rem; color: var(--accent); font-weight: 600; cursor: pointer; background: none; border: none; font-family: 'Inter', sans-serif; }
+
+        /* ── TABLE ── */
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .data-table th { padding: 12px 16px; text-align: left; font-size: 0.72rem; font-weight: 800; color: var(--text-sub); text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--glass-border); }
+        .data-table td { padding: 14px 16px; border-bottom: 1px solid var(--glass-border); color: var(--text-sub); vertical-align: middle; }
+        .data-table td:first-child { color: var(--text-main); font-weight: 600; }
+        .data-table tbody tr:hover { background: var(--glass); }
+        .data-table tbody tr:last-child td { border-bottom: none; }
+
+        /* ── BADGES ── */
+        .badge { display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+        .badge-success { background: rgba(34,197,94,0.12); color: var(--success); border: 1px solid rgba(34,197,94,0.25); }
+        .badge-warning { background: rgba(251,191,36,0.12); color: var(--warning); border: 1px solid rgba(251,191,36,0.25); }
+        .badge-danger  { background: rgba(239,68,68,0.12);  color: var(--danger);  border: 1px solid rgba(239,68,68,0.25); }
+        .badge-accent  { background: rgba(99,102,241,0.12); color: var(--accent);  border: 1px solid rgba(99,102,241,0.25); }
+        .badge-sub     { background: rgba(148,163,184,0.1); color: var(--text-sub); border: 1px solid var(--glass-border); }
+
+        /* ── BUTTONS ── */
+        .btn { padding: 8px 16px; border-radius: 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; border: none; transition: opacity 0.2s; }
+        .btn:hover { opacity: 0.85; }
+        .btn-primary { background: var(--accent-gradient); color: white; }
+        .btn-success { background: rgba(34,197,94,0.15); color: var(--success); border: 1px solid rgba(34,197,94,0.3); }
+        .btn-danger  { background: rgba(239,68,68,0.12);  color: var(--danger);  border: 1px solid rgba(239,68,68,0.25); }
+        .btn-outline { background: transparent; color: var(--text-main); border: 1px solid var(--glass-border); }
+        .btn-warning { background: rgba(251,191,36,0.12); color: var(--warning); border: 1px solid rgba(251,191,36,0.3); }
+        .btn-sm { padding: 5px 12px; font-size: 0.75rem; }
+
+        /* ── USER ROW ── */
+        .user-cell { display: flex; align-items: center; gap: 10px; }
+        .user-avatar-sm { width: 32px; height: 32px; border-radius: 50%; background: var(--accent-gradient); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 800; color: white; flex-shrink: 0; }
+        .user-name { font-size: 0.85rem; font-weight: 700; color: var(--text-main); }
+        .user-email { font-size: 0.72rem; color: var(--text-sub); margin-top: 1px; }
+
+        /* ── SEARCH ── */
+        .search-bar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .search-input { flex: 1; min-width: 200px; background: var(--card-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px 16px; color: var(--text-main); font-family: 'Inter', sans-serif; font-size: 0.85rem; outline: none; }
+        .search-input::placeholder { color: var(--text-sub); }
+        .search-input:focus { border-color: var(--accent); }
+        .filter-select { background: var(--card-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px 16px; color: var(--text-main); font-family: 'Inter', sans-serif; font-size: 0.85rem; outline: none; cursor: pointer; }
+
+        /* ── PAYOUT CARDS ── */
+        .payout-request-card {
+            background: var(--card-bg); border: 1px solid var(--glass-border);
+            border-radius: 16px; padding: 22px; margin-bottom: 14px;
+            transition: border-color 0.2s;
+        }
+        .payout-request-card:hover { border-color: var(--accent); }
+        .payout-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+        .payout-card-user { display: flex; align-items: center; gap: 12px; }
+        .payout-card-amount { font-size: 1.6rem; font-weight: 800; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .payout-card-meta { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 16px; }
+        .payout-meta-item { }
+        .payout-meta-label { font-size: 0.7rem; color: var(--text-sub); margin-bottom: 2px; }
+        .payout-meta-val { font-size: 0.85rem; font-weight: 700; }
+        .payout-card-actions { display: flex; gap: 10px; }
+
+        /* ── ANNOUNCEMENT FORM ── */
+        .form-group { margin-bottom: 18px; }
+        .form-label { font-size: 0.8rem; font-weight: 700; color: var(--text-sub); display: block; margin-bottom: 8px; letter-spacing: 0.5px; }
+        .form-input {
+            width: 100%; background: var(--bg); border: 1px solid var(--glass-border);
+            border-radius: 12px; padding: 12px 16px; color: var(--text-main);
+            font-family: 'Inter', sans-serif; font-size: 0.88rem; outline: none;
+            transition: border-color 0.2s;
+        }
+        .form-input:focus { border-color: var(--accent); }
+        .form-textarea { min-height: 120px; resize: vertical; }
+        .form-select { cursor: pointer; appearance: none; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+        /* ── MESSAGE THREAD ── */
+        .message-item {
+            display: flex; align-items: flex-start; gap: 12px;
+            padding: 16px; background: var(--glass);
+            border: 1px solid var(--glass-border); border-radius: 12px;
+            margin-bottom: 10px; cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .message-item:hover { border-color: var(--accent); }
+        .message-item.unread { border-left: 3px solid var(--accent); }
+        .message-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent-gradient); display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 800; color: white; flex-shrink: 0; }
+        .message-info { flex: 1; min-width: 0; }
+        .message-name { font-size: 0.85rem; font-weight: 700; margin-bottom: 3px; }
+        .message-preview { font-size: 0.78rem; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .message-time { font-size: 0.72rem; color: var(--text-sub); flex-shrink: 0; }
+
+        /* ── ANALYTICS BARS ── */
+        .analytics-bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .analytics-bar-label { font-size: 0.82rem; color: var(--text-sub); width: 120px; flex-shrink: 0; }
+        .analytics-bar { flex: 1; height: 8px; background: var(--glass-border); border-radius: 99px; overflow: hidden; }
+        .analytics-bar-fill { height: 100%; background: var(--accent-gradient); border-radius: 99px; }
+        .analytics-bar-val { font-size: 0.82rem; font-weight: 700; width: 50px; text-align: right; flex-shrink: 0; }
+
+        /* ── GRID ── */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+        /* ── SECTION TABS ── */
+        .tab-row { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+        .tab-btn {
+            padding: 8px 20px; border-radius: 10px; font-size: 0.82rem;
+            font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif;
+            border: 1px solid var(--glass-border); background: transparent;
+            color: var(--text-sub); transition: all 0.2s;
+        }
+        .tab-btn.active { background: var(--accent-gradient); color: white; border-color: transparent; }
+
+        /* ── EMPTY STATE ── */
+        .empty-state { text-align: center; padding: 40px 20px; }
+        .empty-state i { font-size: 2.5rem; color: var(--text-sub); opacity: 0.3; margin-bottom: 12px; display: block; }
+        .empty-state p { font-size: 0.88rem; color: var(--text-sub); }
+
+        /* ── MODAL ── */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+            z-index: 9000; display: flex; align-items: center; justify-content: center;
+            opacity: 0; visibility: hidden; transition: all 0.3s ease;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal {
+            background: var(--card-bg); border: 1px solid var(--glass-border);
+            border-radius: 24px; padding: 36px; width: 90%; max-width: 500px;
+            transform: translateY(20px); transition: transform 0.3s ease;
+        }
+        .modal-overlay.active .modal { transform: translateY(0); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .modal-title { font-size: 1.1rem; font-weight: 800; }
+        .modal-close { background: none; border: none; color: var(--text-sub); font-size: 1.2rem; cursor: pointer; }
+        .modal-close:hover { color: var(--text-main); }
+        .modal-actions { display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end; }
+
+        /* ── TOAST ── */
+        .toast {
+            position: fixed; bottom: 24px; right: 24px;
+            background: var(--card-bg); border: 1px solid var(--glass-border);
+            border-radius: 14px; padding: 14px 20px;
+            display: flex; align-items: center; gap: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 9999; transform: translateY(100px); opacity: 0;
+            transition: all 0.3s ease; min-width: 280px;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast-icon { font-size: 1rem; }
+        .toast-icon.success { color: var(--success); }
+        .toast-icon.danger { color: var(--danger); }
+        .toast-icon.warning { color: var(--warning); }
+        .toast span { font-size: 0.85rem; font-weight: 600; }
+
+        /* ── SETTINGS ── */
+        .setting-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 18px 0; border-bottom: 1px solid var(--glass-border);
+        }
+        .setting-row:last-child { border-bottom: none; }
+        .setting-info h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
+        .setting-info p { font-size: 0.8rem; color: var(--text-sub); }
+        .toggle-switch { position: relative; width: 46px; height: 24px; cursor: pointer; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider {
+            position: absolute; inset: 0; background: var(--glass-border);
+            border-radius: 99px; transition: 0.3s;
+        }
+        .toggle-slider::before {
+            content: ''; position: absolute; width: 18px; height: 18px;
+            left: 3px; top: 3px; background: white; border-radius: 50%;
+            transition: 0.3s;
+        }
+        .toggle-switch input:checked + .toggle-slider { background: var(--accent); }
+        .toggle-switch input:checked + .toggle-slider::before { transform: translateX(22px); }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 1200px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .grid-3 { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 968px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .sidebar-overlay { display: block; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+            .sidebar-overlay.visible { opacity: 1; pointer-events: all; }
+            .main-content { margin-left: 0; }
+            .menu-toggle { display: block; }
+            .grid-2 { grid-template-columns: 1fr; }
+            .grid-3 { grid-template-columns: 1fr; }
+            .page-body { padding: 20px 16px; }
+            .topbar { padding: 16px 20px; }
+            .form-row { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 600px) {
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .data-table { font-size: 0.78rem; }
+            .data-table th, .data-table td { padding: 10px 10px; }
+        }
+        @media (max-width: 400px) {
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading-screen" id="loading-screen">
+    <h1>CORE<span style="color:var(--accent)">.</span></h1>
+    <div class="loading-spinner"></div>
+    <p>Loading admin panel...</p>
+</div>
+
+<!-- Sidebar Overlay -->
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<!-- Send Message Modal -->
+<div class="modal-overlay" id="message-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Send Direct Message</span>
+            <button class="modal-close" onclick="closeModal('message-modal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="form-group">
+            <label class="form-label">TO</label>
+            <input class="form-input" id="msg-to-name" readonly>
+            <input type="hidden" id="msg-to-id">
+        </div>
+        <div class="form-group">
+            <label class="form-label">SUBJECT</label>
+            <input class="form-input" id="msg-subject" placeholder="Message subject...">
+        </div>
+        <div class="form-group">
+            <label class="form-label">MESSAGE</label>
+            <textarea class="form-input form-textarea" id="msg-body" placeholder="Write your message here..."></textarea>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeModal('message-modal')">Cancel</button>
+            <button class="btn btn-primary" onclick="sendDirectMessage()"><i class="fa-solid fa-paper-plane"></i> Send Message</button>
+        </div>
+    </div>
+</div>
+
+<!-- Promote User Modal -->
+<div class="modal-overlay" id="promote-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Manage User Role</span>
+            <button class="modal-close" onclick="closeModal('promote-modal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p style="color:var(--text-sub);font-size:0.9rem;margin-bottom:24px;">Select a new role for <strong id="promote-user-name">this user</strong>. This action is logged and reversible.</p>
+        <input type="hidden" id="promote-user-id">
+        <div class="form-group">
+            <label class="form-label">NEW ROLE</label>
+            <select class="form-input form-select" id="promote-role-select">
+                <option value="creator">Creator</option>
+                <option value="admin">Admin</option>
+                <option value="main_admin">Main Admin</option>
+            </select>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeModal('promote-modal')">Cancel</button>
+            <button class="btn btn-primary" onclick="updateUserRole()">Update Role</button>
+        </div>
+    </div>
+</div>
+
+<div class="admin-wrap">
+
+    <!-- ── SIDEBAR ── -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <h1>CORE<span>.</span> <span class="admin-badge">ADMIN</span></h1>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">Overview</div>
+            <button class="nav-item active" onclick="showPage('overview', this)">
+                <i class="fa-solid fa-chart-pie"></i> Dashboard
+            </button>
+            <button class="nav-item" onclick="showPage('analytics', this)">
+                <i class="fa-solid fa-chart-bar"></i> Analytics
+            </button>
+
+            <div class="nav-section-label">Management</div>
+            <button class="nav-item" onclick="showPage('users', this)">
+                <i class="fa-solid fa-users"></i> Users
+            </button>
+            <button class="nav-item" onclick="showPage('manuscripts', this)">
+                <i class="fa-solid fa-book-open"></i> Manuscripts
+            </button>
+            <button class="nav-item" onclick="showPage('payouts', this)" id="payout-nav">
+                <i class="fa-solid fa-money-bill-transfer"></i> Payout Approvals
+                <span class="nav-badge" id="payout-badge" style="display:none;">0</span>
+            </button>
+
+            <div class="nav-section-label">Communication</div>
+            <button class="nav-item" onclick="showPage('announcements', this)">
+                <i class="fa-solid fa-bullhorn"></i> Announcements
+            </button>
+            <button class="nav-item" onclick="showPage('messages', this)">
+                <i class="fa-solid fa-envelope"></i> Messages
+            </button>
+
+            <div class="nav-section-label">System</div>
+            <button class="nav-item" onclick="showPage('roles', this)" id="roles-nav-item">
+                <i class="fa-solid fa-shield-halved"></i> Role Control
+            </button>
+            <button class="nav-item" onclick="showPage('settings', this)">
+                <i class="fa-solid fa-gear"></i> Settings
+            </button>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-avatar" id="sidebar-avatar">--</div>
+                <div class="sidebar-user-info">
+                    <div class="sidebar-user-name" id="sidebar-name">Loading...</div>
+                    <div class="sidebar-user-role" id="sidebar-role">Admin</div>
+                </div>
+                <button class="sidebar-logout" id="logout-btn" title="Sign Out">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ── MAIN CONTENT ── -->
+    <div class="main-content">
+
+        <!-- Topbar -->
+        <div class="topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle" id="menu-toggle"><i class="fa-solid fa-bars"></i></button>
+                <div class="topbar-title">
+                    <h2 id="page-title">Overview Dashboard</h2>
+                    <p id="page-sub">Platform at a glance</p>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <button class="theme-btn" id="theme-toggle"><i class="fa-solid fa-moon"></i></button>
+                <button class="topbar-btn" title="Payout Notifications" onclick="showPage('payouts', document.querySelector('[onclick*=payouts]'))">
+                    <i class="fa-solid fa-bell"></i>
+                    <span class="notif-dot" id="bell-dot" style="display:none;"></span>
+                </button>
+                <div class="topbar-avatar" id="topbar-avatar">--</div>
+            </div>
+        </div>
+
+        <div class="page-body">
+
+            <!-- ══ PAGE: OVERVIEW ══ -->
+            <div class="page active" id="page-overview">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <div class="stat-card-icon"><i class="fa-solid fa-users"></i></div>
+                            <span class="stat-card-change change-up" id="stat-users-change">↑ Loading</span>
+                        </div>
+                        <div class="stat-card-val" id="stat-users">--</div>
+                        <div class="stat-card-label">Total Users</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <div class="stat-card-icon green"><i class="fa-solid fa-dollar-sign"></i></div>
+                            <span class="stat-card-change change-up">↑ 18.4%</span>
+                        </div>
+                        <div class="stat-card-val">$892M</div>
+                        <div class="stat-card-label">Platform Revenue Tracked</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <div class="stat-card-icon yellow"><i class="fa-solid fa-clock"></i></div>
+                            <span class="stat-card-change change-warn" id="stat-pending-change">Pending</span>
+                        </div>
+                        <div class="stat-card-val" id="stat-pending">--</div>
+                        <div class="stat-card-label">Payouts Awaiting Approval</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <div class="stat-card-icon red"><i class="fa-solid fa-book"></i></div>
+                            <span class="stat-card-change change-up">↑ 12%</span>
+                        </div>
+                        <div class="stat-card-val" id="stat-manuscripts">--</div>
+                        <div class="stat-card-label">Active Manuscripts</div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <!-- Recent Users -->
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Recent Signups</span>
+                            <button class="card-action" onclick="showPage('users', document.querySelector('[onclick*=users]'))">View All ↗</button>
+                        </div>
+                        <table class="data-table">
+                            <thead><tr><th>User</th><th>Role</th><th>Joined</th></tr></thead>
+                            <tbody id="recent-users-tbody">
+                                <tr><td colspan="3" style="text-align:center;color:var(--text-sub);padding:20px;">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pending Payouts Preview -->
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Pending Payouts</span>
+                            <button class="card-action" onclick="showPage('payouts', document.querySelector('[onclick*=payouts]'))">Review All ↗</button>
+                        </div>
+                        <div id="overview-payouts">
+                            <div class="empty-state"><i class="fa-solid fa-check-circle"></i><p>No pending payouts</p></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Platform Health -->
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Platform Health</span></div>
+                    <div class="grid-3">
+                        <div style="text-align:center;padding:16px;">
+                            <div style="font-size:1.8rem;font-weight:800;color:var(--success);">99.9%</div>
+                            <div style="font-size:0.78rem;color:var(--text-sub);margin-top:4px;">Uptime</div>
+                        </div>
+                        <div style="text-align:center;padding:16px;">
+                            <div style="font-size:1.8rem;font-weight:800;color:var(--accent);">12ms</div>
+                            <div style="font-size:0.78rem;color:var(--text-sub);margin-top:4px;">Avg Payout Speed</div>
+                        </div>
+                        <div style="text-align:center;padding:16px;">
+                            <div style="font-size:1.8rem;font-weight:800;color:var(--warning);">60s</div>
+                            <div style="font-size:0.78rem;color:var(--text-sub);margin-top:4px;">Sync Frequency</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ PAGE: USERS ══ -->
+            <div class="page" id="page-users">
+                <div class="search-bar">
+                    <input class="search-input" id="user-search" placeholder="Search by name or email..." oninput="filterUsers()">
+                    <select class="filter-select" id="user-role-filter" onchange="filterUsers()">
+                        <option value="">All Roles</option>
+                        <option value="creator">Creator</option>
+                        <option value="admin">Admin</option>
+                        <option value="main_admin">Main Admin</option>
+                    </select>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">All Users</span>
+                        <span class="card-action" id="users-count">Loading...</span>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Phone</th>
+                                <th>Role</th>
+                                <th>Joined</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-tbody">
+                            <tr><td colspan="5" style="text-align:center;color:var(--text-sub);padding:30px;">Loading users...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ══ PAGE: MANUSCRIPTS ══ -->
+            <div class="page" id="page-manuscripts">
+                <div class="search-bar">
+                    <input class="search-input" placeholder="Search manuscripts..." oninput="filterManuscripts(this.value)">
+                    <select class="filter-select" onchange="filterManuscriptsByStatus(this.value)">
+                        <option value="">All Status</option>
+                        <option value="active">Active</option>
+                        <option value="review">In Review</option>
+                        <option value="draft">Draft</option>
+                    </select>
+                </div>
+                <div class="card">
+                    <div class="card-header"><span class="card-title">All Manuscripts</span></div>
+                    <div class="empty-state">
+                        <i class="fa-solid fa-book-open"></i>
+                        <p>Manuscript data will appear here once creators register their works.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ PAGE: PAYOUTS ══ -->
+            <div class="page" id="page-payouts">
+                <div class="tab-row">
+                    <button class="tab-btn active" onclick="switchPayoutTab('pending', this)">
+                        <i class="fa-solid fa-clock"></i> Awaiting Approval
+                        <span id="pending-count-tab"></span>
+                    </button>
+                    <button class="tab-btn" onclick="switchPayoutTab('confirmed', this)">
+                        <i class="fa-solid fa-check-circle"></i> Confirmed Requests
+                    </button>
+                </div>
+
+                <!-- Awaiting -->
+                <div id="payout-tab-pending">
+                    <div id="pending-payouts-list">
+                        <div class="empty-state"><i class="fa-solid fa-check-circle"></i><p>No payouts awaiting approval</p></div>
+                    </div>
+                </div>
+
+                <!-- Confirmed -->
+                <div id="payout-tab-confirmed" style="display:none;">
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">Confirmed Requests</span></div>
+                        <table class="data-table">
+                            <thead>
+                                <tr><th>Creator</th><th>Amount</th><th>Channel</th><th>Status</th><th>Reviewed</th><th>Date</th></tr>
+                            </thead>
+                            <tbody id="confirmed-payouts-tbody">
+                                <tr><td colspan="6" style="text-align:center;color:var(--text-sub);padding:30px;">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ PAGE: ANNOUNCEMENTS ══ -->
+            <div class="page" id="page-announcements">
+                <div class="grid-2">
+                    <!-- Compose -->
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">New Announcement</span></div>
+                        <div class="form-group">
+                            <label class="form-label">TITLE</label>
+                            <input class="form-input" id="ann-title" placeholder="Announcement title...">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">MESSAGE</label>
+                            <textarea class="form-input form-textarea" id="ann-message" placeholder="Write your announcement..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">TARGET AUDIENCE</label>
+                            <select class="form-input form-select" id="ann-target">
+                                <option value="all">All Users</option>
+                                <option value="pro">Pro Creators Only</option>
+                                <option value="emerging">Emerging Creators Only</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" style="width:100%;" onclick="postAnnouncement()">
+                            <i class="fa-solid fa-bullhorn"></i> Post Announcement
+                        </button>
+                    </div>
+
+                    <!-- History -->
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Announcement History</span>
+                            <button class="card-action" onclick="loadAnnouncements()">Refresh</button>
+                        </div>
+                        <div id="announcements-list">
+                            <div class="empty-state"><i class="fa-solid fa-bullhorn"></i><p>No announcements posted yet</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ PAGE: MESSAGES ══ -->
+            <div class="page" id="page-messages">
+                <div class="grid-2">
+                    <!-- Compose Direct Message -->
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">Send Direct Message</span></div>
+                        <div class="form-group">
+                            <label class="form-label">SELECT USER</label>
+                            <select class="form-input form-select" id="dm-user-select">
+                                <option value="">Choose a user...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">SUBJECT</label>
+                            <input class="form-input" id="dm-subject" placeholder="Message subject...">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">MESSAGE</label>
+                            <textarea class="form-input form-textarea" id="dm-body" placeholder="Write your message..."></textarea>
+                        </div>
+                        <button class="btn btn-primary" style="width:100%;" onclick="sendDM()">
+                            <i class="fa-solid fa-paper-plane"></i> Send Message
+                        </button>
+                    </div>
+
+                    <!-- Sent Messages -->
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Sent Messages</span>
+                            <button class="card-action" onclick="loadMessages()">Refresh</button>
+                        </div>
+                        <div id="messages-list">
+                            <div class="empty-state"><i class="fa-solid fa-envelope"></i><p>No messages sent yet</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ PAGE: ANALYTICS ══ -->
+            <div class="page" id="page-analytics">
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">Top Channels by Usage</span></div>
+                        <div class="analytics-bar-row"><span class="analytics-bar-label">YouTube</span><div class="analytics-bar"><div class="analytics-bar-fill" style="width:88%"></div></div><span class="analytics-bar-val">88%</span></div>
+                        <div class="analytics-bar-row"><span class="analytics-bar-label">Spotify</span><div class="analytics-bar"><div class="analytics-bar-fill" style="width:62%"></div></div><span class="analytics-bar-val">62%</span></div>
+                        <div class="analytics-bar-row"><span class="analytics-bar-label">Patreon</span><div class="analytics-bar"><div class="analytics-bar-fill" style="width:54%"></div></div><span class="analytics-bar-val">54%</span></div>
+                        <div class="analytics-bar-row"><span class="analytics-bar-label">Twitch</span><div class="analytics-bar"><div class="analytics-bar-fill" style="width:38%"></div></div><span class="analytics-bar-val">38%</span></div>
+                        <div class="analytics-bar-row"><span class="analytics-bar-label">TikTok</span><div class="analytics-bar"><div class="analytics-bar-fill" style="width:29%"></div></div><span class="analytics-bar-val">29%</span></div>
+                        <div class="analytics-bar-row"><span class="analytics-bar-label">Substack</span><div class="analytics-bar"><div class="analytics-bar-fill" style="width:18%"></div></div><span class="analytics-bar-val">18%</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">User Growth by Role</span></div>
+                        <div id="role-analytics">
+                            <div class="empty-state"><i class="fa-solid fa-chart-bar"></i><p>Loading analytics...</p></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Revenue Tracked by Month (Illustrative)</span></div>
+                    <div style="display:flex;align-items:flex-end;gap:12px;height:120px;padding:10px 0;">
+                        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;"><div style="flex:1;width:100%;background:rgba(99,102,241,0.2);border-radius:6px 6px 0 0;min-height:40px;max-height:80px;height:55px;"></div><span style="font-size:0.65rem;color:var(--text-sub);">Nov</span></div>
+                        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;"><div style="flex:1;width:100%;background:rgba(99,102,241,0.2);border-radius:6px 6px 0 0;height:70px;"></div><span style="font-size:0.65rem;color:var(--text-sub);">Dec</span></div>
+                        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;"><div style="flex:1;width:100%;background:rgba(99,102,241,0.2);border-radius:6px 6px 0 0;height:60px;"></div><span style="font-size:0.65rem;color:var(--text-sub);">Jan</span></div>
+                        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;"><div style="flex:1;width:100%;background:rgba(99,102,241,0.2);border-radius:6px 6px 0 0;height:85px;"></div><span style="font-size:0.65rem;color:var(--text-sub);">Feb</span></div>
+                        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;"><div style="flex:1;width:100%;background:rgba(99,102,241,0.2);border-radius:6px 6px 0 0;height:75px;"></div><span style="font-size:0.65rem;color:var(--text-sub);">Mar</span></div>
+                        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;"><div style="width:100%;background:var(--accent-gradient);border-radius:6px 6px 0 0;height:100px;"></div><span style="font-size:0.65rem;color:var(--text-sub);">Apr</span></div>
+                        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;"><div style="width:100%;background:var(--accent-gradient);border-radius:6px 6px 0 0;height:110px;opacity:0.6;"></div><span style="font-size:0.65rem;color:var(--text-sub);">May</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ PAGE: ROLES ══ -->
+            <div class="page" id="page-roles">
+                <div class="card" style="margin-bottom:20px;">
+                    <div class="card-header"><span class="card-title">Role & Access Control</span></div>
+                    <p style="color:var(--text-sub);font-size:0.88rem;margin-bottom:20px;">Only <strong style="color:var(--warning);">Main Admins</strong> can promote or demote other users. Changes are logged.</p>
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>User</th><th>Current Role</th><th>Joined</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="roles-tbody">
+                            <tr><td colspan="4" style="text-align:center;color:var(--text-sub);padding:30px;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Admin Action Log</span></div>
+                    <div id="action-log">
+                        <div class="empty-state"><i class="fa-solid fa-list-check"></i><p>Admin actions will be logged here</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ PAGE: SETTINGS ══ -->
+            <div class="page" id="page-settings">
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">Platform Controls</span></div>
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <h4>Maintenance Mode</h4>
+                                <p>Disables user access to the platform</p>
+                            </div>
+                            <label class="toggle-switch"><input type="checkbox" id="toggle-maintenance"><span class="toggle-slider"></span></label>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <h4>Payout Processing</h4>
+                                <p>Allow or pause all payout transactions</p>
+                            </div>
+                            <label class="toggle-switch"><input type="checkbox" id="toggle-payouts" checked><span class="toggle-slider"></span></label>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <h4>New Registrations</h4>
+                                <p>Allow new users to sign up</p>
+                            </div>
+                            <label class="toggle-switch"><input type="checkbox" id="toggle-signups" checked><span class="toggle-slider"></span></label>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <h4>Manuscript Submissions</h4>
+                                <p>Allow creators to register new IP</p>
+                            </div>
+                            <label class="toggle-switch"><input type="checkbox" id="toggle-manuscripts" checked><span class="toggle-slider"></span></label>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">Platform Info</span></div>
+                        <div class="setting-row">
+                            <div class="setting-info"><h4>Platform Version</h4><p>Current build</p></div>
+                            <span style="font-size:0.85rem;font-weight:700;color:var(--accent);">v1.0.0</span>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-info"><h4>Database</h4><p>Supabase PostgreSQL</p></div>
+                            <span class="badge badge-success">Connected</span>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-info"><h4>Auth Provider</h4><p>Supabase Auth</p></div>
+                            <span class="badge badge-success">Active</span>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-info"><h4>Row Level Security</h4><p>All tables protected</p></div>
+                            <span class="badge badge-success">Enabled</span>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-info"><h4>Supported Countries</h4><p>Active regions</p></div>
+                            <span style="font-size:0.85rem;font-weight:700;">47 Countries</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+    <i class="fa-solid fa-check-circle toast-icon success" id="toast-icon"></i>
+    <span id="toast-msg">Action completed</span>
+</div>
+
+<script>
+    // ── SUPABASE ──
+    const SUPABASE_URL      = 'https://jmgstdwpfsyojiukxgbo.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptZ3N0ZHdwZnN5b2ppdWt4Z2JvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NzQ3NjksImV4cCI6MjA5NDI1MDc2OX0.r0UfhaU-piIxdSnE1-dfX_s4JQ-pVvjrXxHdWMVdEa0';
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser   = null;
+    let currentRole   = null;
+    let allUsers      = [];
+    let pendingPayouts = [];
+
+    // ── HELPERS ──
+    function getInitials(first, last) {
+        return ((first?.[0] || '') + (last?.[0] || '')).toUpperCase() || '??';
+    }
+    function formatDate(d) {
+        if (!d) return '--';
+        return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+    function formatCurrency(n) {
+        return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2 });
+    }
+    function roleBadge(role) {
+        if (role === 'main_admin') return `<span class="badge badge-danger">Main Admin</span>`;
+        if (role === 'admin')      return `<span class="badge badge-warning">Admin</span>`;
+        return `<span class="badge badge-sub">Creator</span>`;
+    }
+    function showToast(msg, type = 'success') {
+        const toast    = document.getElementById('toast');
+        const icon     = document.getElementById('toast-icon');
+        const msgEl    = document.getElementById('toast-msg');
+        icon.className = `fa-solid toast-icon ${type === 'success' ? 'fa-check-circle success' : type === 'danger' ? 'fa-circle-xmark danger' : 'fa-triangle-exclamation warning'}`;
+        msgEl.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3500);
+    }
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+    // ── NAVIGATION ──
+    function showPage(pageId, btn) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('page-' + pageId).classList.add('active');
+        if (btn) btn.classList.add('active');
+
+        const titles = {
+            overview: ['Overview Dashboard', 'Platform at a glance'],
+            users: ['User Management', 'All registered creators'],
+            manuscripts: ['Manuscript Submissions', 'All registered IP assets'],
+            payouts: ['Payout Approvals', 'Review and approve payout requests'],
+            announcements: ['Announcements', 'Broadcast to your creators'],
+            messages: ['Direct Messages', 'Message individual users'],
+            analytics: ['Platform Analytics', 'Growth and usage data'],
+            roles: ['Role & Access Control', 'Manage admin permissions'],
+            settings: ['System Settings', 'Platform configuration'],
+        };
+        const [title, sub] = titles[pageId] || ['Admin Panel', ''];
+        document.getElementById('page-title').textContent = title;
+        document.getElementById('page-sub').textContent   = sub;
+
+        if (pageId === 'payouts')       loadPayouts();
+        if (pageId === 'announcements') loadAnnouncements();
+        if (pageId === 'messages')      { loadMessages(); populateDMSelect(); }
+        if (pageId === 'users')         renderUsers();
+        if (pageId === 'roles')         renderRoles();
+        if (pageId === 'analytics')     renderRoleAnalytics();
+
+        if (window.innerWidth <= 968) closeSidebar();
+    }
+
+    // ── AUTH & INIT ──
+    async function init() {
+        const { data: { session }, error: sessionError } = await _supabase.auth.getSession();
+        console.log('admin init session:', { session, sessionError });
+        if (sessionError) {
+            console.error('admin session error:', sessionError);
+        }
+        if (!session) { 
+            console.warn('admin init: no session, redirecting to login');
+            window.location.href = '/SignupLogin/Login.html';
+            return; 
+        }
+
+        currentUser = session.user;
+        const { data: profile, error: profileError } = await _supabase.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+        console.log('admin init profile fetch:', { currentUserId: currentUser.id, profile, profileError });
+
+        if (profileError) {
+            console.error('admin profile fetch error:', profileError);
+        }
+
+        const metadataRole = (currentUser.user_metadata?.role || currentUser.app_metadata?.role || '').toString().trim().toLowerCase();
+        const profileRole = profile?.role ? profile.role.toString().trim().toLowerCase() : '';
+        const emailRole = currentUser.email && ['admin@core.com', 'mainadmin@core.com'].includes(currentUser.email.toLowerCase()) ? 'main_admin' : '';
+
+        const normalizedRole = metadataRole || profileRole || emailRole;
+
+        console.log('admin role resolution:', { metadataRole, profileRole, emailRole, normalizedRole, email: currentUser.email });
+
+        if (!normalizedRole || !['admin', 'main_admin'].includes(normalizedRole)) {
+            console.warn('admin init: role not admin or missing, redirecting to creator', { rawRole: profile?.role, metadataRole, emailRole, normalizedRole });
+            window.location.href = '/Dashboard/creator.html';
+            return;
+        }
+
+        currentRole = normalizedRole;
+        const firstName = profile.first_name || currentUser.email?.split('@')[0] || 'Admin';
+        const lastName  = profile.last_name  || '';
+        const initials  = getInitials(firstName, lastName);
+        const fullName  = [firstName, lastName].filter(Boolean).join(' ');
+
+        document.getElementById('sidebar-avatar').textContent = initials;
+        document.getElementById('sidebar-name').textContent   = fullName;
+        document.getElementById('sidebar-role').textContent   = currentRole === 'main_admin' ? 'Main Admin' : 'Admin';
+        document.getElementById('topbar-avatar').textContent  = initials;
+
+        // Hide roles page for regular admins
+        if (currentRole !== 'main_admin') {
+            document.getElementById('roles-nav-item').style.display = 'none';
+        }
+
+        await loadAllUsers();
+        await loadOverviewStats();
+        await checkPendingPayouts();
+
+        document.getElementById('loading-screen').style.display = 'none';
+    }
+
+    // ── LOAD ALL USERS ──
+    async function loadAllUsers() {
+        const { data, error } = await _supabase.from('profiles').select('*').order('updated_at', { ascending: false });
+        if (error) { console.error(error); return; }
+        allUsers = data || [];
+        renderUsers();
+        renderRecentUsers();
+    }
+
+    // ── OVERVIEW STATS ──
+    async function loadOverviewStats() {
+        document.getElementById('stat-users').textContent       = allUsers.length;
+        document.getElementById('stat-users-change').textContent = `↑ ${allUsers.length} total`;
+        document.getElementById('stat-manuscripts').textContent  = '12,400+';
+    }
+
+    // ── PENDING PAYOUTS CHECK ──
+    async function checkPendingPayouts() {
+        const { data, error } = await _supabase.from('payouts').select('*, profiles(first_name, last_name)').eq('status', 'pending').order('requested_at', { ascending: false });
+        if (error) { console.warn('Payouts check:', error.message); return; }
+        pendingPayouts = data || [];
+        const count = pendingPayouts.length;
+
+        document.getElementById('stat-pending').textContent = count;
+
+        if (count > 0) {
+            document.getElementById('payout-badge').textContent  = count;
+            document.getElementById('payout-badge').style.display = 'inline-block';
+            document.getElementById('bell-dot').style.display    = 'inline-block';
+        }
+
+        renderOverviewPayouts();
+        document.getElementById('pending-count-tab').textContent = count > 0 ? ` (${count})` : '';
+    }
+
+    // ── RENDER RECENT USERS ──
+    function renderRecentUsers() {
+        const tbody = document.getElementById('recent-users-tbody');
+        const recent = allUsers.slice(0, 5);
+        if (!recent.length) { tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:var(--text-sub);padding:20px;">No users yet</td></tr>`; return; }
+        tbody.innerHTML = recent.map(u => `
+            <tr>
+                <td>
+                    <div class="user-cell">
+                        <div class="user-avatar-sm">${getInitials(u.first_name, u.last_name)}</div>
+                        <div>
+                            <div class="user-name">${u.first_name || '--'} ${u.last_name || ''}</div>
+                            <div class="user-email">${u.id.substring(0,8)}...</div>
+                        </div>
+                    </div>
+                </td>
+                <td>${roleBadge(u.role)}</td>
+                <td>${formatDate(u.updated_at)}</td>
+            </tr>`).join('');
+    }
+
+    // ── RENDER OVERVIEW PAYOUTS ──
+    function renderOverviewPayouts() {
+        const container = document.getElementById('overview-payouts');
+        if (!pendingPayouts.length) {
+            container.innerHTML = `<div class="empty-state"><i class="fa-solid fa-check-circle"></i><p>No pending payouts</p></div>`;
+            return;
+        }
+        container.innerHTML = pendingPayouts.slice(0, 3).map(p => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--glass);border:1px solid var(--glass-border);border-radius:12px;margin-bottom:8px;">
+                <div>
+                    <div style="font-size:0.85rem;font-weight:700;">${p.profiles?.first_name || 'User'} ${p.profiles?.last_name || ''}</div>
+                    <div style="font-size:0.72rem;color:var(--text-sub);">${p.channel} · ${formatDate(p.requested_at)}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <span style="font-weight:800;color:var(--warning);">${formatCurrency(p.amount)}</span>
+                    <button class="btn btn-success btn-sm" onclick="approvePayout('${p.id}')">Approve</button>
+                </div>
+            </div>`).join('');
+    }
+
+    // ── RENDER USERS TABLE ──
+    function renderUsers(filtered) {
+        const list  = filtered || allUsers;
+        const tbody = document.getElementById('users-tbody');
+        document.getElementById('users-count').textContent = `${list.length} users`;
+        if (!list.length) { tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-sub);padding:30px;">No users found</td></tr>`; return; }
+        tbody.innerHTML = list.map(u => `
+            <tr>
+                <td>
+                    <div class="user-cell">
+                        <div class="user-avatar-sm">${getInitials(u.first_name, u.last_name)}</div>
+                        <div>
+                            <div class="user-name">${u.first_name || '--'} ${u.last_name || ''}</div>
+                            <div class="user-email">${u.phone_number || 'No phone'}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>${u.phone_number || '--'}</td>
+                <td>${roleBadge(u.role)}</td>
+                <td>${formatDate(u.updated_at)}</td>
+                <td>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button class="btn btn-outline btn-sm" onclick="openMessageModal('${u.id}','${(u.first_name || '') + ' ' + (u.last_name || '')}')">
+                            <i class="fa-solid fa-envelope"></i>
+                        </button>
+                        ${currentRole === 'main_admin' ? `<button class="btn btn-warning btn-sm" onclick="openPromoteModal('${u.id}','${(u.first_name || '') + ' ' + (u.last_name || '')}','${u.role || 'creator'}')"><i class="fa-solid fa-shield-halved"></i></button>` : ''}
+                    </div>
+                </td>
+            </tr>`).join('');
+    }
+
+    // ── FILTER USERS ──
+    function filterUsers() {
+        const search = document.getElementById('user-search').value.toLowerCase();
+        const role   = document.getElementById('user-role-filter').value;
+        const filtered = allUsers.filter(u => {
+            const name  = `${u.first_name || ''} ${u.last_name || ''}`.toLowerCase();
+            const phone = (u.phone_number || '').toLowerCase();
+            const matchSearch = !search || name.includes(search) || phone.includes(search);
+            const matchRole   = !role   || u.role === role;
+            return matchSearch && matchRole;
+        });
+        renderUsers(filtered);
+    }
+
+    // ── LOAD PAYOUTS ──
+    async function loadPayouts() {
+        await checkPendingPayouts();
+
+        // Render pending
+        const pendingList = document.getElementById('pending-payouts-list');
+        if (!pendingPayouts.length) {
+            pendingList.innerHTML = `<div class="empty-state"><i class="fa-solid fa-check-circle"></i><p>No payouts awaiting approval. You're all caught up!</p></div>`;
+        } else {
+            pendingList.innerHTML = pendingPayouts.map(p => `
+                <div class="payout-request-card">
+                    <div class="payout-card-top">
+                        <div class="payout-card-user">
+                            <div class="user-avatar-sm">${getInitials(p.profiles?.first_name, p.profiles?.last_name)}</div>
+                            <div>
+                                <div class="user-name">${p.profiles?.first_name || 'User'} ${p.profiles?.last_name || ''}</div>
+                                <div class="user-email">Requested ${formatDate(p.requested_at)}</div>
+                            </div>
+                        </div>
+                        <div class="payout-card-amount">${formatCurrency(p.amount)}</div>
+                    </div>
+                    <div class="payout-card-meta">
+                        <div class="payout-meta-item"><div class="payout-meta-label">CHANNEL</div><div class="payout-meta-val">${p.channel}</div></div>
+                        <div class="payout-meta-item"><div class="payout-meta-label">STATUS</div><div class="payout-meta-val"><span class="badge badge-warning">Pending</span></div></div>
+                        <div class="payout-meta-item"><div class="payout-meta-label">PAYOUT ID</div><div class="payout-meta-val" style="font-size:0.75rem;">${p.id.substring(0,12)}...</div></div>
+                    </div>
+                    ${p.notes ? `<div style="font-size:0.82rem;color:var(--text-sub);margin-bottom:14px;padding:10px;background:var(--glass);border-radius:8px;">${p.notes}</div>` : ''}
+                    <div class="payout-card-actions">
+                        <button class="btn btn-success" onclick="approvePayout('${p.id}')"><i class="fa-solid fa-check"></i> Approve Payout</button>
+                        <button class="btn btn-danger"  onclick="rejectPayout('${p.id}')"><i class="fa-solid fa-xmark"></i> Reject</button>
+                        <button class="btn btn-outline" onclick="openMessageModal('${p.user_id}','${p.profiles?.first_name || 'User'}')"><i class="fa-solid fa-envelope"></i> Message Creator</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        // Load confirmed
+        const { data: confirmed } = await _supabase.from('payouts').select('*, profiles(first_name, last_name)').in('status', ['approved', 'rejected']).order('reviewed_at', { ascending: false }).limit(50);
+        const tbody = document.getElementById('confirmed-payouts-tbody');
+        if (!confirmed?.length) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-sub);padding:30px;">No confirmed requests yet</td></tr>`;
+        } else {
+            tbody.innerHTML = confirmed.map(p => `
+                <tr>
+                    <td><div class="user-cell"><div class="user-avatar-sm">${getInitials(p.profiles?.first_name, p.profiles?.last_name)}</div><div class="user-name">${p.profiles?.first_name || '--'} ${p.profiles?.last_name || ''}</div></div></td>
+                    <td style="font-weight:700;">${formatCurrency(p.amount)}</td>
+                    <td>${p.channel}</td>
+                    <td>${p.status === 'approved' ? '<span class="badge badge-success">Approved</span>' : '<span class="badge badge-danger">Rejected</span>'}</td>
+                    <td>${formatDate(p.reviewed_at)}</td>
+                    <td>${formatDate(p.requested_at)}</td>
+                </tr>`).join('');
+        }
+    }
+
+    // ── APPROVE / REJECT PAYOUT ──
+    async function approvePayout(id) {
+        const { error } = await _supabase.from('payouts').update({ status: 'approved', reviewed_by: currentUser.id, reviewed_at: new Date().toISOString() }).eq('id', id);
+        if (error) { showToast('Failed to approve payout', 'danger'); return; }
+        showToast('Payout approved successfully!', 'success');
+        await loadPayouts();
+        await checkPendingPayouts();
+    }
+
+    async function rejectPayout(id) {
+        const { error } = await _supabase.from('payouts').update({ status: 'rejected', reviewed_by: currentUser.id, reviewed_at: new Date().toISOString() }).eq('id', id);
+        if (error) { showToast('Failed to reject payout', 'danger'); return; }
+        showToast('Payout rejected.', 'warning');
+        await loadPayouts();
+        await checkPendingPayouts();
+    }
+
+    // ── PAYOUT TAB SWITCH ──
+    function switchPayoutTab(tab, btn) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('payout-tab-pending').style.display   = tab === 'pending'   ? 'block' : 'none';
+        document.getElementById('payout-tab-confirmed').style.display = tab === 'confirmed' ? 'block' : 'none';
+    }
+
+    // ── ANNOUNCEMENTS ──
+    async function postAnnouncement() {
+        const title   = document.getElementById('ann-title').value.trim();
+        const message = document.getElementById('ann-message').value.trim();
+        const target  = document.getElementById('ann-target').value;
+        if (!title || !message) { showToast('Please fill in title and message', 'warning'); return; }
+        const { error } = await _supabase.from('announcements').insert({ title, message, target, created_by: currentUser.id });
+        if (error) { showToast('Failed to post announcement: ' + error.message, 'danger'); return; }
+        showToast('Announcement posted successfully!', 'success');
+        document.getElementById('ann-title').value   = '';
+        document.getElementById('ann-message').value = '';
+        loadAnnouncements();
+    }
+
+    async function loadAnnouncements() {
+        const { data, error } = await _supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(20);
+        const list = document.getElementById('announcements-list');
+        if (error || !data?.length) { list.innerHTML = `<div class="empty-state"><i class="fa-solid fa-bullhorn"></i><p>No announcements posted yet</p></div>`; return; }
+        list.innerHTML = data.map(a => `
+            <div style="padding:14px;background:var(--glass);border:1px solid var(--glass-border);border-radius:12px;margin-bottom:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+                    <strong style="font-size:0.88rem;">${a.title}</strong>
+                    <div style="display:flex;gap:6px;align-items:center;">
+                        <span class="badge badge-accent">${a.target}</span>
+                        <button class="btn btn-danger btn-sm" onclick="deleteAnnouncement('${a.id}')"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+                <p style="font-size:0.8rem;color:var(--text-sub);margin-bottom:6px;">${a.message}</p>
+                <span style="font-size:0.7rem;color:var(--text-sub);">${formatDate(a.created_at)}</span>
+            </div>`).join('');
+    }
+
+    async function deleteAnnouncement(id) {
+        const { error } = await _supabase.from('announcements').delete().eq('id', id);
+        if (error) { showToast('Failed to delete', 'danger'); return; }
+        showToast('Announcement removed', 'success');
+        loadAnnouncements();
+    }
+
+    // ── MESSAGES ──
+    function populateDMSelect() {
+        const select = document.getElementById('dm-user-select');
+        select.innerHTML = '<option value="">Choose a user...</option>' +
+            allUsers.map(u => `<option value="${u.id}">${u.first_name || '--'} ${u.last_name || ''}</option>`).join('');
+    }
+
+    async function sendDM() {
+        const toId   = document.getElementById('dm-user-select').value;
+        const subject = document.getElementById('dm-subject').value.trim();
+        const body   = document.getElementById('dm-body').value.trim();
+        if (!toId || !body) { showToast('Please select a user and write a message', 'warning'); return; }
+        const { error } = await _supabase.from('messages').insert({ from_id: currentUser.id, to_id: toId, subject, body });
+        if (error) { showToast('Failed to send: ' + error.message, 'danger'); return; }
+        showToast('Message sent!', 'success');
+        document.getElementById('dm-subject').value = '';
+        document.getElementById('dm-body').value    = '';
+        loadMessages();
+    }
+
+    async function sendDirectMessage() {
+        const toId    = document.getElementById('msg-to-id').value;
+        const subject = document.getElementById('msg-subject').value.trim();
+        const body    = document.getElementById('msg-body').value.trim();
+        if (!body) { showToast('Please write a message', 'warning'); return; }
+        const { error } = await _supabase.from('messages').insert({ from_id: currentUser.id, to_id: toId, subject, body });
+        if (error) { showToast('Failed to send: ' + error.message, 'danger'); return; }
+        showToast('Message sent!', 'success');
+        closeModal('message-modal');
+        document.getElementById('msg-body').value    = '';
+        document.getElementById('msg-subject').value = '';
+    }
+
+    async function loadMessages() {
+        const { data, error } = await _supabase.from('messages').select('*, profiles!messages_to_id_fkey(first_name, last_name)').eq('from_id', currentUser.id).order('created_at', { ascending: false }).limit(20);
+        const list = document.getElementById('messages-list');
+        if (error || !data?.length) { list.innerHTML = `<div class="empty-state"><i class="fa-solid fa-envelope"></i><p>No messages sent yet</p></div>`; return; }
+        list.innerHTML = data.map(m => `
+            <div class="message-item">
+                <div class="message-avatar">${getInitials(m.profiles?.first_name, m.profiles?.last_name)}</div>
+                <div class="message-info">
+                    <div class="message-name">${m.profiles?.first_name || 'User'} ${m.profiles?.last_name || ''}</div>
+                    <div class="message-preview">${m.subject ? `<strong>${m.subject}:</strong> ` : ''}${m.body}</div>
+                </div>
+                <span class="message-time">${formatDate(m.created_at)}</span>
+            </div>`).join('');
+    }
+
+    // ── OPEN MESSAGE MODAL ──
+    function openMessageModal(userId, userName) {
+        document.getElementById('msg-to-id').value   = userId;
+        document.getElementById('msg-to-name').value = userName.trim();
+        openModal('message-modal');
+    }
+
+    // ── ROLE MANAGEMENT ──
+    function renderRoles() {
+        const tbody = document.getElementById('roles-tbody');
+        if (!allUsers.length) { tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-sub);padding:30px;">No users found</td></tr>`; return; }
+        tbody.innerHTML = allUsers.map(u => `
+            <tr>
+                <td>
+                    <div class="user-cell">
+                        <div class="user-avatar-sm">${getInitials(u.first_name, u.last_name)}</div>
+                        <div>
+                            <div class="user-name">${u.first_name || '--'} ${u.last_name || ''}</div>
+                            <div class="user-email">${u.id.substring(0,12)}...</div>
+                        </div>
+                    </div>
+                </td>
+                <td>${roleBadge(u.role)}</td>
+                <td>${formatDate(u.updated_at)}</td>
+                <td>
+                    ${u.id !== currentUser.id ? `<button class="btn btn-warning btn-sm" onclick="openPromoteModal('${u.id}','${(u.first_name || '') + ' ' + (u.last_name || '')}','${u.role || 'creator'}')"><i class="fa-solid fa-shield-halved"></i> Change Role</button>` : `<span style="font-size:0.78rem;color:var(--text-sub);">You</span>`}
+                </td>
+            </tr>`).join('');
+    }
+
+    function openPromoteModal(userId, userName, currentUserRole) {
+        document.getElementById('promote-user-id').value     = userId;
+        document.getElementById('promote-user-name').textContent = userName.trim();
+        document.getElementById('promote-role-select').value = currentUserRole;
+        openModal('promote-modal');
+    }
+
+    async function updateUserRole() {
+        const userId  = document.getElementById('promote-user-id').value;
+        const newRole = document.getElementById('promote-role-select').value;
+        const { error } = await _supabase.from('profiles').update({ role: newRole }).eq('id', userId);
+        if (error) { showToast('Failed to update role: ' + error.message, 'danger'); return; }
+        showToast(`Role updated to ${newRole}!`, 'success');
+        closeModal('promote-modal');
+        await loadAllUsers();
+        renderRoles();
+    }
+
+    // ── ROLE ANALYTICS ──
+    function renderRoleAnalytics() {
+        const creators    = allUsers.filter(u => u.role === 'creator' || !u.role).length;
+        const admins      = allUsers.filter(u => u.role === 'admin').length;
+        const mainAdmins  = allUsers.filter(u => u.role === 'main_admin').length;
+        const total       = allUsers.length || 1;
+        const container   = document.getElementById('role-analytics');
+        container.innerHTML = `
+            <div class="analytics-bar-row"><span class="analytics-bar-label">Creators</span><div class="analytics-bar"><div class="analytics-bar-fill" style="width:${Math.round(creators/total*100)}%"></div></div><span class="analytics-bar-val">${creators}</span></div>
+            <div class="analytics-bar-row"><span class="analytics-bar-label">Admins</span><div class="analytics-bar"><div class="analytics-bar-fill" style="width:${Math.round(admins/total*100)}%"></div></div><span class="analytics-bar-val">${admins}</span></div>
+            <div class="analytics-bar-row"><span class="analytics-bar-label">Main Admins</span><div class="analytics-bar"><div class="analytics-bar-fill" style="width:${Math.round(mainAdmins/total*100)}%"></div></div><span class="analytics-bar-val">${mainAdmins}</span></div>
+        `;
+    }
+
+    // ── LOGOUT ──
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+        await _supabase.auth.signOut();
+        window.location.href = '/SignupLogin/Login.html';
+    });
+
+    // ── THEME ──
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.addEventListener('click', () => {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        themeBtn.innerHTML = isDark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+    });
+
+    // ── MOBILE SIDEBAR ──
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebar-overlay');
+    function openSidebar()  { sidebar.classList.add('open'); overlay.classList.add('visible'); }
+    function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('visible'); }
+    document.getElementById('menu-toggle').addEventListener('click', openSidebar);
+    overlay.addEventListener('click', closeSidebar);
+
+    // ── SETTINGS TOGGLES ──
+    document.querySelectorAll('.toggle-switch input').forEach(toggle => {
+        toggle.addEventListener('change', () => {
+            showToast(`Setting ${toggle.checked ? 'enabled' : 'disabled'}`, toggle.checked ? 'success' : 'warning');
+        });
+    });
+
+    // ── INIT ──
+    init();
+</script>
+
+</body>
+</html>

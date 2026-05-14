@@ -7,39 +7,98 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="icon" type="image/svg+xml" href="/Favicon/gemini-svg.svg">
   <link rel="stylesheet" href="/Manuscript.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+        (function() {
+        const savedTheme = localStorage.getItem('core-theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+  </script>
 </head>
 <body>
 
-<header class="slide-up-fade-in">
+
+<header class="slide-up-fade-in" id="main-header">
     <div class="Title-Nav">
         <div class="Title"><h1>CORE<span>.</span></h1></div>
         <nav class="desktop-nav">
             <a href="/index.html">Home</a>
             <a href="/Manuscript.html" class="active">Manuscripts</a>
             <a href="/Channel.html">Channels</a>
-            <a href="#">Equity</a>
-            <a href="#">Wealth Lab</a>
+            <a href="/Equity.html">Equity</a>
+            <a href="/WealthLab.html">Wealth Lab</a>
         </nav>
     </div>
-    <div class="header-btn">
-        <button id="theme-toggle" class="theme-btn"><i class="fa-solid fa-moon"></i></button>
-        <a href="/SignupLogin/Login.html"><button class="Login-btn hide-mobile">Login</button></a>
-        <a href="/SignupLogin/Signup.html"><button class="Signup-btn hide-mobile">Start Creating</button></a>
-        <button class="hamburger" id="menu-open"><i class="fa-solid fa-bars-staggered"></i></button>
+
+    <div class="header-btn" id="header-btn">
+        <button id="theme-toggle" class="theme-btn">
+            <i class="fa-solid fa-moon"></i>
+        </button>
+
+        <!-- LOGGED OUT STATE -->
+        <div id="auth-guest-links" style="display: flex; gap: 15px; align-items: center;">
+            <a href="/SignupLogin/Login.html" id="login-link">
+                <button class="Login-btn hide-mobile">Login</button>
+            </a>
+            <a href="/SignupLogin/Signup.html" id="signup-link">
+                <button class="Signup-btn hide-mobile">Start Creating</button>
+            </a>
+        </div>
+
+        <!-- LOGGED IN STATE -->
+        <div class="profile-container" id="profile-container" style="display:none;">
+            <div class="profile-trigger" id="profile-trigger">
+                <!-- Initial is injected here -->
+                <span id="header-initials">--</span>
+            </div>
+            <div class="profile-dropdown" id="profile-dropdown">
+                <div style="padding: 12px 15px 10px; border-bottom: 1px solid var(--glass-border); margin-bottom: 6px;">
+                    <div id="dropdown-name" style="font-size:0.88rem;font-weight:800;color:var(--text-main);">Loading...</div>
+                    <div id="dropdown-email" style="font-size:0.75rem;color:var(--text-sub);margin-top:2px;">--</div>
+                </div>
+                <a href="/dashboard/creator.html" class="dropdown-link">
+                    <i class="fa-solid fa-chart-pie"></i> Dashboard
+                </a>
+                <a href="/Manuscript.html" class="dropdown-link">
+                    <i class="fa-solid fa-book-open"></i> Manuscripts
+                </a>
+                <a href="/WealthLab.html" class="dropdown-link">
+                    <i class="fa-solid fa-flask"></i> Wealth Lab
+                </a>
+                <a href="#" class="dropdown-link">
+                    <i class="fa-solid fa-gear"></i> Settings
+                </a>
+                <a href="#" class="dropdown-link logout" id="logout-btn">
+                    <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+                </a>
+            </div>
+        </div>
+
+        <button class="hamburger" id="menu-open">
+            <i class="fa-solid fa-bars-staggered"></i>
+        </button>
     </div>
+
+    <!-- Mobile Overlay -->
     <div class="mobile-menu" id="mobile-menu">
         <button class="close-menu" id="menu-close"><i class="fa-solid fa-xmark"></i></button>
         <nav>
             <a href="/index.html">Home</a>
-            <a href="/Manuscript.html" class="active">Manuscripts</a>
-            <a href="#">Channels</a>
-            <a href="#">Equity</a>
-            <a href="#">Wealth Lab</a>
+            <a href="/Manuscript.html">Manuscripts</a>
+            <a href="/Channels.html">Channels</a>
+            <a href="/Equity.html">Equity</a>
+            <a href="/WealthLab.html">Wealth Lab</a>
             <hr>
-            <button class="Signup-btn">Start Creating</button>
+            <a href="/SignupLogin/Signup.html" id="mobile-cta-logout">
+                <button class="Signup-btn">Start Creating</button>
+            </a>
+            <a href="/dashboard/creator.html" id="mobile-cta-login" style="display:none;">
+                <button class="Signup-btn">Go to Dashboard ↗</button>
+            </a>
         </nav>
     </div>
 </header>
+
 
 <main>
 
@@ -333,42 +392,99 @@
         <p>&copy; 2026 CORE TECH. Designed for the ambitious creator.</p>
     </div>
 </footer>
-
 <script>
-    // Theme toggle
+    // Supabase Initialization
+    const SUPABASE_URL = 'https://jmgstdwpfsyojiukxgbo.supabase.co';
+    const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY'; 
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Initials Helper
+    function getInitials(first, last) {
+        const f = first ? first[0] : '';
+        const l = last ? last[0] : '';
+        return (f + l).toUpperCase() || '?';
+    }
+
+    // Theme logic
     const toggle = document.getElementById('theme-toggle');
     const html = document.documentElement;
+
+    function updateThemeIcon(theme) {
+        toggle.innerHTML = theme === 'dark' ? '<i class="fa-solid fa-moon"></i>' : '<i class="fa-solid fa-sun"></i>';
+    }
+    updateThemeIcon(html.getAttribute('data-theme'));
+
     toggle.addEventListener('click', () => {
         const isDark = html.getAttribute('data-theme') === 'dark';
-        html.setAttribute('data-theme', isDark ? 'light' : 'dark');
-        toggle.innerHTML = isDark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+        const newTheme = isDark ? 'light' : 'dark';
+        html.setAttribute('data-theme', newTheme);
+        localStorage.setItem('core-theme', newTheme);
+        updateThemeIcon(newTheme);
     });
 
-    // Scroll reveal
+    // Auth logic
+async function checkAuth() {
+    const { data: { session } } = await _supabase.auth.getSession();
+    
+    if (session) {
+        const user = session.user;
+        const { data: profile } = await _supabase.from('profiles').select('first_name, last_name').eq('id', user.id).maybeSingle();
+
+        const fName = profile?.first_name || user.email?.split('@')[0] || 'C';
+        const lName = profile?.last_name || '';
+
+        // UI Updates
+        document.getElementById('auth-guest-links').style.display = 'none';
+        document.getElementById('profile-container').style.display = 'flex';
+        document.getElementById('header-initials').textContent = (fName[0] + (lName[0] || '')).toUpperCase();
+        
+        document.getElementById('dropdown-name').textContent = fName + ' ' + lName;
+        document.getElementById('dropdown-email').textContent = user.email;
+
+        // Mobile UI Updates
+        document.getElementById('mobile-auth-guest').style.display = 'none';
+        document.getElementById('mobile-auth-user').style.display = 'block';
+    }
+}
+    // Dropdown toggles
+    document.getElementById('profile-trigger')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('profile-dropdown').classList.toggle('active');
+    });
+
+    document.addEventListener('click', () => {
+        document.getElementById('profile-dropdown')?.classList.remove('active');
+    });
+
+    document.getElementById('logout-btn')?.addEventListener('click', async (e) => {
+        e.preventDefault();
+        await _supabase.auth.signOut();
+        window.location.reload();
+    });
+
+    // Mobile Menu
+    document.getElementById('menu-open').addEventListener('click', () => document.getElementById('mobile-menu').classList.add('active'));
+    document.getElementById('menu-close').addEventListener('click', () => document.getElementById('mobile-menu').classList.remove('active'));
+
+    // Intersection Observer
     const reveals = document.querySelectorAll('.reveal');
     const observer = new IntersectionObserver((entries) => {
-        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+        entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
     }, { threshold: 0.12 });
     reveals.forEach(el => observer.observe(el));
 
-    // Mobile menu
-    document.getElementById('menu-open').addEventListener('click', () => {
-        document.getElementById('mobile-menu').classList.add('active');
-    });
-    document.getElementById('menu-close').addEventListener('click', () => {
-        document.getElementById('mobile-menu').classList.remove('active');
-    });
-
-    // FAQ accordion
+    // FAQ
     document.querySelectorAll('.FAQ-Question').forEach(btn => {
         btn.addEventListener('click', () => {
             const answer = btn.nextElementSibling;
             const isOpen = answer.classList.contains('open');
             document.querySelectorAll('.FAQ-Answer').forEach(a => a.classList.remove('open'));
-            document.querySelectorAll('.FAQ-Question').forEach(b => b.classList.remove('open'));
+            document.querySelectorAll('.FAQ-Question').forEach(q => q.classList.remove('open'));
             if (!isOpen) { answer.classList.add('open'); btn.classList.add('open'); }
         });
     });
+
+    checkAuth();
 </script>
 
 </body>

@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CORE | Wealth Lab</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/svg+xml" href="/Favicon/gemini-svg.svg">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('core-theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;500;800&display=swap');
+
+        :root {
+            --bg: #0f172a;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --accent: #6366f1;
+            --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --input-bg: #1e293b;
+        }
+
+        [data-theme="light"] {
+            --bg: #f1f5f9;
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --accent: #4f46e5;
+            --glass: rgba(0, 0, 0, 0.02);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --input-bg: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; transition: background 0.3s ease, color 0.3s ease; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* ── HEADER ── */
+        header {
+            display: flex; justify-content: space-between;
+            align-items: center; padding: 30px 5%;
+        }
+        .Title-Nav { display: flex; align-items: center; }
+        .Title h1 { font-weight: 800; letter-spacing: -2px; }
+        nav a { margin-left: 30px; text-decoration: none; color: var(--text-sub); font-weight: 500; font-size: 0.9rem; }
+        nav a:hover { color: var(--accent); }
+        nav a.active { color: var(--text-main); }
+        .header-btn { display: flex; gap: 15px; align-items: center; }
+        .theme-btn { background: none; border: none; color: var(--text-main); cursor: pointer; font-size: 1.2rem; }
+        .Login-btn { padding: 10px 20px; background: transparent; border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 12px; cursor: pointer; font-family: 'Inter', sans-serif; }
+        .Signup-btn { padding: 10px 25px; background: var(--accent-gradient); border: none; color: white; border-radius: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 15px rgba(99,102,241,0.3); font-family: 'Inter', sans-serif; }
+        .authenticated .Login-btn,
+        .authenticated .Signup-btn:not(.keep-cta) {
+            display: none;
+        }
+        .authenticated #auth-guest-links {
+            display: none !important;
+        }
+        .authenticated #profile-container {
+            display: flex !important;
+        }
+        .hamburger { display: none; background: none; border: none; color: var(--text-main); font-size: 1.5rem; cursor: pointer; }
+
+        .profile-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .profile-trigger {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--accent-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 2px solid var(--glass-border);
+            transition: transform 0.2s ease;
+        }
+        .profile-trigger:hover { transform: scale(1.05); }
+        .profile-trigger span { color: white; font-size: 0.9rem; font-weight: 800; }
+        .profile-dropdown {
+            position: absolute;
+            top: calc(100% + 15px);
+            right: 0;
+            width: 220px;
+            background: var(--input-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+        }
+        .profile-dropdown.active { opacity: 1; visibility: visible; transform: translateY(0); }
+        .dropdown-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            color: var(--text-sub);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border-radius: 10px;
+            transition: 0.2s ease;
+        }
+        .dropdown-link:hover { background: var(--glass); color: var(--text-main); }
+        .dropdown-link i { font-size: 1rem; width: 20px; text-align: center; }
+        .dropdown-link.logout { color: #ef4444; margin-top: 5px; border-top: 1px solid var(--glass-border); border-radius: 0 0 10px 10px; }
+        .dropdown-link.logout:hover { background: rgba(239, 68, 68, 0.1); }
+
+        .mobile-menu {
+            position: fixed; top: 0; right: -100%; width: 100%; height: 100vh;
+            background: var(--bg); z-index: 2000; display: flex;
+            flex-direction: column; justify-content: center; align-items: center;
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .mobile-menu.active { right: 0; }
+        .close-menu { position: absolute; top: 30px; right: 5%; background: none; border: none; color: var(--text-main); font-size: 2rem; cursor: pointer; }
+        .mobile-menu nav { display: flex; flex-direction: column; text-align: center; gap: 30px; }
+        .mobile-menu nav a { font-size: 1.5rem; font-weight: 800; color: var(--text-main); text-decoration: none; margin-left: 0; }
+        .mobile-menu hr { border: none; border-top: 1px solid var(--glass-border); width: 50px; margin: 10px auto; }
+
+        @media (max-width: 968px) {
+            .desktop-nav, .hide-mobile { display: none; }
+            .hamburger { display: block; }
+            header { padding: 20px 5%; }
+        }
+
+        /* ── SHARED ── */
+        .label { color: var(--accent); font-weight: 800; font-size: 0.8rem; letter-spacing: 2px; display: block; margin-bottom: 14px; }
+        .Lab-Header { text-align: center; margin-bottom: 60px; }
+        .Lab-Header h1 { font-size: 2.8rem; font-weight: 800; line-height: 1.15; }
+        .Lab-Header p { color: var(--text-sub); margin-top: 16px; font-size: 1rem; max-width: 560px; margin-left: auto; margin-right: auto; line-height: 1.6; }
+
+        /* ── HERO ── */
+        .Hero-section {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 80px 5% 100px; gap: 60px;
+        }
+        .Hero-text { flex: 1; }
+        .Hero-text h1 { font-size: 3.5rem; line-height: 1.1; margin-bottom: 25px; font-weight: 800; }
+        .Hero-text b { background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .Hero-text p { font-size: 1.1rem; color: var(--text-sub); margin-bottom: 40px; max-width: 500px; line-height: 1.6; }
+        .Hero-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+        .Hero-visual { flex: 1; }
+
+        /* Hero Payout Card */
+        .Payout-Card {
+            background: var(--input-bg); border: 1px solid var(--glass-border);
+            border-radius: 28px; padding: 32px;
+            box-shadow: 0 30px 70px rgba(0,0,0,0.45);
+        }
+        .PC-Top {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 24px;
+        }
+        .PC-Top span { font-weight: 800; font-size: 0.9rem; }
+        .PC-Badge {
+            font-size: 0.7rem; font-weight: 700; color: #22c55e;
+            background: rgba(34,197,94,0.1); padding: 5px 12px;
+            border-radius: 20px; border: 1px solid rgba(34,197,94,0.25);
+        }
+        .PC-Amount-Row {
+            text-align: center; margin-bottom: 28px;
+        }
+        .PC-Amount-Label { font-size: 0.75rem; color: var(--text-sub); margin-bottom: 6px; }
+        .PC-Amount {
+            font-size: 3rem; font-weight: 800;
+            background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .PC-Amount-Sub { font-size: 0.78rem; color: var(--text-sub); margin-top: 4px; }
+        .PC-Divider { border: none; border-top: 1px solid var(--glass-border); margin-bottom: 24px; }
+        .PC-Choice-Label { font-size: 0.72rem; font-weight: 800; color: var(--text-sub); letter-spacing: 1px; margin-bottom: 14px; text-align: center; }
+        .PC-Choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .PC-Choice {
+            border-radius: 14px; padding: 16px; text-align: center;
+            border: 1px solid var(--glass-border); cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .PC-Choice.active { border-color: var(--accent); background: rgba(99,102,241,0.08); }
+        .PC-Choice i { font-size: 1.3rem; margin-bottom: 8px; display: block; color: var(--text-sub); }
+        .PC-Choice.active i { color: var(--accent); }
+        .PC-Choice h4 { font-size: 0.82rem; font-weight: 800; margin-bottom: 4px; }
+        .PC-Choice p { font-size: 0.7rem; color: var(--text-sub); line-height: 1.4; }
+        .PC-Projection {
+            background: rgba(99,102,241,0.07); border: 1px solid rgba(99,102,241,0.2);
+            border-radius: 14px; padding: 16px 18px;
+        }
+        .PC-Proj-Title { font-size: 0.72rem; font-weight: 800; color: var(--accent); letter-spacing: 1px; margin-bottom: 12px; }
+        .PC-Proj-Row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .PC-Proj-Row span { font-size: 0.78rem; color: var(--text-sub); }
+        .PC-Proj-Row strong { font-size: 0.78rem; font-weight: 800; color: #22c55e; }
+
+        /* ── TWO PATHS ── */
+        .Paths-Section {
+            padding: 100px 8%;
+            background: var(--glass);
+            border-top: 1px solid var(--glass-border);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .Paths-Grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 30px; align-items: center; }
+        .Path-Card {
+            background: var(--bg); border: 1px solid var(--glass-border);
+            border-radius: 28px; padding: 48px 40px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .Path-Card:hover { transform: translateY(-5px); box-shadow: 0 20px 50px rgba(0,0,0,0.2); }
+        .Path-Card.invest { border-color: var(--accent); background: rgba(99,102,241,0.03); }
+        .Path-Icon {
+            width: 64px; height: 64px; border-radius: 20px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.8rem; margin-bottom: 24px;
+        }
+        .Path-Icon.withdraw { background: rgba(148,163,184,0.1); color: var(--text-sub); }
+        .Path-Icon.invest { background: rgba(99,102,241,0.12); color: var(--accent); }
+        .Path-Card h3 { font-size: 1.3rem; font-weight: 800; margin-bottom: 12px; }
+        .Path-Card p { color: var(--text-sub); font-size: 0.92rem; line-height: 1.7; margin-bottom: 28px; }
+        .Path-Pros { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+        .Path-Pros li { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--text-sub); }
+        .Path-Pros li i.good { color: #22c55e; }
+        .Path-Pros li i.bad { color: #ef4444; opacity: 0.6; }
+        .Path-Result {
+            padding: 14px 18px; border-radius: 12px; text-align: center;
+        }
+        .Path-Result.withdraw-result { background: rgba(148,163,184,0.07); border: 1px solid var(--glass-border); }
+        .Path-Result.invest-result { background: var(--accent-gradient); }
+        .Path-Result span { font-size: 0.72rem; font-weight: 700; letter-spacing: 1px; opacity: 0.8; display: block; margin-bottom: 4px; }
+        .Path-Result strong { font-size: 1.2rem; font-weight: 800; display: block; }
+        .Path-Result.withdraw-result strong { color: var(--text-main); }
+        .Path-Result.invest-result strong { color: white; }
+        .Path-Result.invest-result span { color: white; }
+        .Paths-Or {
+            display: flex; flex-direction: column; align-items: center; gap: 12px;
+        }
+        .Paths-Or-Line { width: 1px; height: 60px; background: var(--glass-border); }
+        .Paths-Or-Badge {
+            width: 48px; height: 48px; border-radius: 50%;
+            background: var(--accent-gradient); display: flex;
+            align-items: center; justify-content: center;
+            font-size: 0.8rem; font-weight: 800; color: white;
+            box-shadow: 0 8px 24px rgba(99,102,241,0.4);
+        }
+
+        /* ── INVESTMENT PRODUCTS ── */
+        .Invest-Section { padding: 100px 8%; }
+        .Invest-Grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
+        .Invest-Card {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: 24px; padding: 40px;
+            display: flex; gap: 28px; align-items: flex-start;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+        .Invest-Card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 45px rgba(99,102,241,0.13);
+            border-color: var(--accent);
+        }
+        .Invest-Icon {
+            width: 60px; height: 60px; border-radius: 18px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+        }
+        .Invest-Info h3 { font-size: 1.05rem; font-weight: 800; margin-bottom: 8px; }
+        .Invest-Info p { color: var(--text-sub); font-size: 0.88rem; line-height: 1.65; margin-bottom: 18px; }
+        .Invest-Meta { display: flex; gap: 20px; flex-wrap: wrap; }
+        .Invest-Meta-Item { }
+        .Invest-Meta-Val {
+            font-size: 1.1rem; font-weight: 800;
+            background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .Invest-Meta-Lbl { font-size: 0.68rem; color: var(--text-sub); margin-top: 2px; }
+        .Invest-Risk {
+            display: inline-block; font-size: 0.68rem; font-weight: 700;
+            padding: 3px 10px; border-radius: 20px; margin-top: 12px;
+        }
+        .risk-low { background: rgba(34,197,94,0.1); color: #22c55e; border: 1px solid rgba(34,197,94,0.25); }
+        .risk-med { background: rgba(251,191,36,0.1); color: #fbbf24; border: 1px solid rgba(251,191,36,0.25); }
+        .risk-high { background: rgba(239,68,68,0.1); color: #ef4444; border: 1px solid rgba(239,68,68,0.25); }
+
+        /* ── WEALTH LAB TOOLS ── */
+        .Tools-Section {
+            padding: 100px 8%;
+            background: var(--glass);
+            border-top: 1px solid var(--glass-border);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .Tools-Grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+        .Tool-Card {
+            background: var(--bg); border: 1px solid var(--glass-border);
+            border-radius: 20px; padding: 34px;
+            display: flex; gap: 22px; align-items: flex-start;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .Tool-Card:hover { transform: translateY(-4px); box-shadow: 0 16px 36px rgba(99,102,241,0.1); }
+        .Tool-Icon {
+            width: 52px; height: 52px; border-radius: 15px;
+            background: rgba(99,102,241,0.1); display: flex;
+            align-items: center; justify-content: center;
+            font-size: 1.3rem; color: var(--accent); flex-shrink: 0;
+        }
+        .Tool-Info h3 { font-size: 0.98rem; font-weight: 800; margin-bottom: 8px; }
+        .Tool-Info p { color: var(--text-sub); font-size: 0.85rem; line-height: 1.6; margin-bottom: 12px; }
+        .Tool-Tag {
+            display: inline-block; font-size: 0.68rem; font-weight: 700;
+            padding: 3px 10px; border-radius: 20px;
+            background: rgba(99,102,241,0.1); color: var(--accent);
+            border: 1px solid rgba(99,102,241,0.2);
+        }
+
+        /* ── ROI CALCULATOR ── */
+        .Calc-Section { padding: 100px 8%; }
+        .Calc-Layout { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: start; }
+        .Calc-Text .label { margin-bottom: 14px; }
+        .Calc-Text h1 { font-size: 2.6rem; font-weight: 800; line-height: 1.15; margin-bottom: 16px; }
+        .Calc-Text p { color: var(--text-sub); font-size: 1rem; line-height: 1.7; margin-bottom: 30px; }
+        .Calc-Box {
+            background: var(--input-bg); border: 1px solid var(--glass-border);
+            border-radius: 24px; padding: 36px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        }
+        .Calc-Box h3 { font-size: 1rem; font-weight: 800; margin-bottom: 24px; }
+        .Calc-Field { margin-bottom: 22px; }
+        .Calc-Field label { font-size: 0.8rem; color: var(--text-sub); font-weight: 600; display: block; margin-bottom: 8px; }
+        .Calc-Field input[type="range"] {
+            width: 100%; accent-color: var(--accent); cursor: pointer; height: 4px;
+        }
+        .Calc-Field-Row { display: flex; justify-content: space-between; margin-top: 6px; }
+        .Calc-Field-Row span { font-size: 0.72rem; color: var(--text-sub); }
+        .Calc-Field-Val {
+            font-size: 1.4rem; font-weight: 800;
+            background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 4px; display: block;
+        }
+        .Calc-Divider { border: none; border-top: 1px solid var(--glass-border); margin: 24px 0; }
+        .Calc-Results { display: flex; flex-direction: column; gap: 14px; }
+        .Calc-Result-Row { display: flex; justify-content: space-between; align-items: center; }
+        .Calc-Result-Label { font-size: 0.82rem; color: var(--text-sub); }
+        .Calc-Result-Val { font-size: 1rem; font-weight: 800; }
+        .Calc-Result-Val.green { color: #22c55e; }
+        .Calc-Result-Val.accent {
+            background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .Calc-CTA {
+            width: 100%; margin-top: 24px; padding: 15px;
+            background: var(--accent-gradient); border: none; color: white;
+            border-radius: 12px; font-weight: 700; font-size: 0.9rem;
+            cursor: pointer; font-family: 'Inter', sans-serif;
+        }
+
+        /* ── PRICING ── */
+        .Pricing-Section { padding: 100px 8%; background: var(--glass); border-top: 1px solid var(--glass-border); border-bottom: 1px solid var(--glass-border); }
+        .Price-Grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; max-width: 1100px; margin: 0 auto; }
+        .Price-Card {
+            background: var(--bg); border: 1px solid var(--glass-border);
+            border-radius: 28px; padding: 44px 36px; position: relative;
+            display: flex; flex-direction: column;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .Price-Card:hover { transform: translateY(-5px); box-shadow: 0 20px 50px rgba(0,0,0,0.2); }
+        .Price-Card.featured { border: 2px solid var(--accent); background: rgba(99,102,241,0.04); transform: scale(1.03); }
+        .Price-Card.featured:hover { transform: scale(1.03) translateY(-5px); }
+        .popular-tag {
+            position: absolute; top: -15px; left: 50%; transform: translateX(-50%);
+            background: var(--accent-gradient); padding: 5px 18px;
+            border-radius: 20px; font-size: 0.7rem; font-weight: 800; color: white; white-space: nowrap;
+        }
+        .Price-Card h3 { font-size: 1rem; font-weight: 800; margin-bottom: 6px; color: var(--text-sub); text-transform: uppercase; letter-spacing: 1px; }
+        .Price-Amount { font-size: 3rem; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+        .Price-Amount span { font-size: 1rem; color: var(--text-sub); font-weight: 400; }
+        .Price-Sub { font-size: 0.8rem; color: var(--text-sub); margin-bottom: 28px; }
+        .Price-Divider { border: none; border-top: 1px solid var(--glass-border); margin-bottom: 24px; }
+        .Price-Features { list-style: none; flex: 1; margin-bottom: 30px; }
+        .Price-Features li {
+            display: flex; align-items: flex-start; gap: 10px;
+            font-size: 0.85rem; color: var(--text-sub); margin-bottom: 12px; line-height: 1.4;
+        }
+        .Price-Features li i.yes { color: var(--accent); margin-top: 2px; }
+        .Price-Features li i.no { color: #ef4444; opacity: 0.4; margin-top: 2px; }
+        .Price-Btn {
+            width: 100%; padding: 15px; border-radius: 14px;
+            font-weight: 700; font-size: 0.9rem; cursor: pointer; font-family: 'Inter', sans-serif;
+        }
+        .Price-Btn.outline { background: transparent; border: 1px solid var(--glass-border); color: var(--text-main); }
+        .Price-Btn.fill { background: var(--accent-gradient); border: none; color: white; }
+
+        /* ── COMPARE TABLE ── */
+        .Compare-Section { padding: 100px 8%; }
+        .Compare-Table {
+            width: 100%; max-width: 900px; margin: 0 auto;
+            border-collapse: collapse; font-size: 0.92rem;
+        }
+        .Compare-Table th {
+            padding: 18px 24px; text-align: center; font-weight: 800;
+            font-size: 0.82rem; text-transform: uppercase; letter-spacing: 1px;
+            color: var(--text-sub); border-bottom: 2px solid var(--glass-border);
+        }
+        .Compare-Table th.hl { color: var(--accent); }
+        .Compare-Table td {
+            padding: 16px 24px; text-align: center;
+            border-bottom: 1px solid var(--glass-border); color: var(--text-sub);
+        }
+        .Compare-Table td:first-child { text-align: left; color: var(--text-main); font-weight: 500; }
+        .Compare-Table td .fa-check { color: #22c55e; }
+        .Compare-Table td .fa-xmark { color: #ef4444; opacity: 0.4; }
+        .Compare-Table tbody tr:hover { background: rgba(99,102,241,0.03); }
+        .Compare-Table .section-row td {
+            padding: 22px 24px 10px; font-size: 0.72rem; font-weight: 800;
+            color: var(--accent); letter-spacing: 2px; text-align: left;
+            border-bottom: none; background: transparent;
+        }
+
+        /* ── FAQ ── */
+        .FAQ-Section { padding: 100px 8%; background: var(--glass); border-top: 1px solid var(--glass-border); }
+        .FAQ-Grid { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+        .FAQ-Item { background: var(--bg); border: 1px solid var(--glass-border); border-radius: 16px; overflow: hidden; }
+        .FAQ-Question {
+            width: 100%; background: transparent; border: none; color: var(--text-main);
+            padding: 24px 28px; text-align: left; display: flex; justify-content: space-between;
+            align-items: center; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+            font-family: 'Inter', sans-serif;
+        }
+        .FAQ-Question i { color: var(--accent); font-size: 0.85rem; transition: transform 0.3s ease; }
+        .FAQ-Question.open i { transform: rotate(180deg); }
+        .FAQ-Answer {
+            max-height: 0; overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.3s ease;
+            padding: 0 28px; color: var(--text-sub); font-size: 0.9rem; line-height: 1.7;
+        }
+        .FAQ-Answer.open { max-height: 240px; padding: 0 28px 24px; }
+
+        /* ── FINAL CTA ── */
+        .Final-CTA { padding: 100px 8%; }
+        .CTA-Box {
+            background: var(--accent-gradient); padding: 80px;
+            border-radius: 40px; text-align: center; color: white;
+        }
+        .CTA-Box h1 { font-size: 3rem; margin-bottom: 20px; }
+        .CTA-Box p { margin-bottom: 40px; opacity: 0.9; font-size: 1.2rem; }
+        .CTA-Box .Signup-btn { background: white; color: var(--accent); padding: 18px 40px; font-size: 1.1rem; box-shadow: none; }
+
+        /* ── FOOTER ── */
+        footer { padding: 80px 8% 40px; border-top: 1px solid var(--glass-border); }
+        .Footer-Content { display: flex; justify-content: space-between; padding-bottom: 60px; border-bottom: 1px solid var(--glass-border); }
+        .Footer-Brand p { color: var(--text-sub); max-width: 250px; margin-top: 10px; }
+        .Footer-Links { display: flex; gap: 80px; }
+        .Link-Group h4 { margin-bottom: 20px; font-size: 0.9rem; }
+        .Link-Group a { display: block; text-decoration: none; color: var(--text-sub); margin-bottom: 12px; font-size: 0.85rem; }
+        .Link-Group a:hover { color: var(--accent); }
+        .Footer-Bottom { padding-top: 30px; text-align: center; color: var(--text-sub); font-size: 0.8rem; }
+
+        /* ── ANIMATIONS ── */
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-up-fade-in  { animation: slideUpFade 0.6s ease forwards; }
+        .slide-up-fade-in1 { animation: slideUpFade 0.6s ease forwards 0.2s; opacity: 0; }
+        .slide-up-fade-in2 { animation: slideUpFade 0.6s ease forwards 0.4s; opacity: 0; }
+        .slide-up-fade-in3 { animation: slideUpFade 0.6s ease forwards 0.6s; opacity: 0; }
+        .reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.7s ease, transform 0.7s ease; }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 968px) {
+            .Hero-section { flex-direction: column; text-align: center; }
+            .Hero-text p { margin: 0 auto 40px; }
+            .Hero-btns { justify-content: center; }
+            .Paths-Grid { grid-template-columns: 1fr; }
+            .Paths-Or { flex-direction: row; }
+            .Paths-Or-Line { width: 60px; height: 1px; }
+            .Invest-Grid { grid-template-columns: 1fr; }
+            .Tools-Grid { grid-template-columns: 1fr; }
+            .Calc-Layout { grid-template-columns: 1fr; }
+            .Price-Grid { grid-template-columns: 1fr; }
+            .Price-Card.featured { transform: scale(1); }
+            .CTA-Box { padding: 50px 30px; }
+            .CTA-Box h1 { font-size: 2rem; }
+            .Footer-Content { flex-direction: column; gap: 40px; }
+            .Footer-Links { gap: 40px; }
+        }
+        @media (max-width: 600px) {
+            .PC-Choices { grid-template-columns: 1fr; }
+            .Compare-Table { font-size: 0.78rem; }
+            .Compare-Table th, .Compare-Table td { padding: 12px 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header class="slide-up-fade-in">
+    <div class="Title-Nav">
+        <div class="Title"><h1>CORE<span>.</span></h1></div>
+        <nav class="desktop-nav">
+            <a href="/index.html">Home</a>
+            <a href="/Manuscript.html">Manuscripts</a>
+            <a href="/Channel.html">Channels</a>
+            <a href="/Equity.html">Equity</a>
+            <a href="/WealthLab.html" class="active">Wealth Lab</a>
+        </nav>
+    </div>
+    <div class="header-btn">
+        <button id="theme-toggle" class="theme-btn"><i class="fa-solid fa-moon"></i></button>
+        <div id="auth-guest-links" style="display:flex;gap:15px;align-items:center;">
+            <a href="/SignupLogin/Login.html"><button class="Login-btn hide-mobile">Login</button></a>
+            <a href="/SignupLogin/Signup.html"><button class="Signup-btn hide-mobile">Start Creating</button></a>
+        </div>
+        <div class="profile-container" id="profile-container" style="display:none;">
+            <div class="profile-trigger" id="profile-trigger">
+                <span id="header-initials">--</span>
+            </div>
+            <div class="profile-dropdown" id="profile-dropdown">
+                <div style="padding: 12px 15px 10px; border-bottom: 1px solid var(--glass-border); margin-bottom: 6px;">
+                    <div id="dropdown-name" style="font-size:0.88rem;font-weight:800;color:var(--text-main);">Loading...</div>
+                    <div id="dropdown-email" style="font-size:0.75rem;color:var(--text-sub);margin-top:2px;">--</div>
+                </div>
+                <a href="/dashboard/creator.html" class="dropdown-link">
+                    <i class="fa-solid fa-chart-pie"></i> Dashboard
+                </a>
+                <a href="/Manuscript.html" class="dropdown-link">
+                    <i class="fa-solid fa-book-open"></i> Manuscripts
+                </a>
+                <a href="/Equity.html" class="dropdown-link">
+                    <i class="fa-solid fa-wallet"></i> Equity
+                </a>
+                <a href="#" class="dropdown-link">
+                    <i class="fa-solid fa-gear"></i> Settings
+                </a>
+                <a href="#" class="dropdown-link logout" id="logout-btn">
+                    <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+                </a>
+            </div>
+        </div>
+        <button class="hamburger" id="menu-open"><i class="fa-solid fa-bars-staggered"></i></button>
+    </div>
+    <div class="mobile-menu" id="mobile-menu">
+        <button class="close-menu" id="menu-close"><i class="fa-solid fa-xmark"></i></button>
+        <nav>
+            <a href="/index.html">Home</a>
+            <a href="/Manuscript.html">Manuscripts</a>
+            <a href="/Channels.html">Channels</a>
+            <a href="/Equity.html">Equity</a>
+            <a href="#" class="active">Wealth Lab</a>
+            <hr>
+            <a href="/SignupLogin/Signup.html" id="mobile-cta-logout">
+                <button class="Signup-btn">Start Creating</button>
+            </a>
+            <a href="/dashboard/creator.html" id="mobile-cta-login" style="display:none;">
+                <button class="Signup-btn">Go to Dashboard ↗</button>
+            </a>
+        </nav>
+    </div>
+</header>
+
+<main>
+
+    <!-- ── HERO ── -->
+    <section class="Hero-section">
+        <div class="Hero-text">
+            <span class="label slide-up-fade-in1">WEALTH LAB</span>
+            <h1 class="slide-up-fade-in1">Your earnings don't have to stop working<br><b>when you do.</b></h1>
+            <p class="slide-up-fade-in2">Withdraw to your bank — or put your money to work. Wealth Lab is where creator income becomes creator wealth through smart investing, automated planning, and compounding growth.</p>
+            <div class="Hero-btns slide-up-fade-in3">
+                <button class="Signup-btn">Start Building Wealth ↗</button>
+                <button class="Login-btn">See Investment Options</button>
+            </div>
+        </div>
+        <div class="Hero-visual slide-up-fade-in3" style="z-index: -1000;">
+            <div class="Payout-Card">
+                <div class="PC-Top">
+                    <span>This Month's Earnings</span>
+                    <span class="PC-Badge">● Ready to Deploy</span>
+                </div>
+                <div class="PC-Amount-Row">
+                    <div class="PC-Amount-Label">TOTAL AVAILABLE</div>
+                    <div class="PC-Amount">$8,420</div>
+                    <div class="PC-Amount-Sub">Across 4 connected channels</div>
+                </div>
+                <hr class="PC-Divider">
+                <div class="PC-Choice-Label">WHAT DO YOU WANT TO DO WITH IT?</div>
+                <div class="PC-Choices">
+                    <div class="PC-Choice">
+                        <i class="fa-solid fa-building-columns"></i>
+                        <h4>Withdraw</h4>
+                        <p>Send to your bank account</p>
+                    </div>
+                    <div class="PC-Choice active">
+                        <i class="fa-solid fa-chart-line"></i>
+                        <h4>Invest</h4>
+                        <p>Put it to work in Wealth Lab</p>
+                    </div>
+                </div>
+                <div class="PC-Projection">
+                    <div class="PC-Proj-Title">PROJECTED VALUE IF INVESTED</div>
+                    <div class="PC-Proj-Row"><span>In 1 year (8% avg. return)</span><strong>$9,094</strong></div>
+                    <div class="PC-Proj-Row"><span>In 3 years</span><strong>$10,614</strong></div>
+                    <div class="PC-Proj-Row"><span>In 5 years</span><strong>$12,367</strong></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── TWO PATHS ── -->
+    <section class="Paths-Section">
+        <div class="Lab-Header reveal">
+            <span class="label">THE CHOICE IS YOURS</span>
+            <h1>Two paths. One clear winner for wealth.</h1>
+            <p>Every time you earn, you get to decide. Wealth Lab makes both options seamless — but only one makes your money compound.</p>
+        </div>
+        <div class="Paths-Grid">
+            <div class="Path-Card reveal">
+                <div class="Path-Icon withdraw"><i class="fa-solid fa-building-columns"></i></div>
+                <h3>Withdraw to Bank</h3>
+                <p>The traditional route. Your earnings land in your bank account within 1–3 business days. Simple, familiar, and instantly accessible.</p>
+                <ul class="Path-Pros">
+                    <li><i class="fa-solid fa-check good"></i> Immediate access to funds</li>
+                    <li><i class="fa-solid fa-check good"></i> No lock-in period</li>
+                    <li><i class="fa-solid fa-xmark bad"></i> Money stops growing the moment it lands</li>
+                    <li><i class="fa-solid fa-xmark bad"></i> No tax optimization built in</li>
+                    <li><i class="fa-solid fa-xmark bad"></i> Vulnerable to lifestyle inflation</li>
+                </ul>
+                <div class="Path-Result withdraw-result">
+                    <span>$8,420 IN 5 YEARS (NO GROWTH)</span>
+                    <strong>$8,420</strong>
+                </div>
+            </div>
+            <div class="Paths-Or reveal">
+                <div class="Paths-Or-Line"></div>
+                <div class="Paths-Or-Badge">OR</div>
+                <div class="Paths-Or-Line"></div>
+            </div>
+            <div class="Path-Card invest reveal">
+                <div class="Path-Icon invest"><i class="fa-solid fa-seedling"></i></div>
+                <h3>Invest in Wealth Lab</h3>
+                <p>Your earnings go straight into your chosen Wealth Lab portfolio. Automated, optimized, and working around the clock — even when you're not creating.</p>
+                <ul class="Path-Pros">
+                    <li><i class="fa-solid fa-check good"></i> Compounding returns from day one</li>
+                    <li><i class="fa-solid fa-check good"></i> Built-in tax vault allocation</li>
+                    <li><i class="fa-solid fa-check good"></i> Withdraw anytime with no penalty</li>
+                    <li><i class="fa-solid fa-check good"></i> Tailored to creator income patterns</li>
+                    <li><i class="fa-solid fa-check good"></i> Automatic reinvestment routing</li>
+                </ul>
+                <div class="Path-Result invest-result">
+                    <span>$8,420 IN 5 YEARS (8% AVG. RETURN)</span>
+                    <strong>$12,367 — +46.9%</strong>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── INVESTMENT PRODUCTS ── -->
+    <section class="Invest-Section">
+        <div class="Lab-Header reveal">
+            <span class="label">INVESTMENT PRODUCTS</span>
+            <h1>Four ways to grow your creator capital</h1>
+            <p>Every product is built around how creators actually earn — irregular, multi-platform, and growth-oriented. Pick one or diversify across all four.</p>
+        </div>
+        <div class="Invest-Grid">
+            <div class="Invest-Card reveal">
+                <div class="Invest-Icon" style="background:rgba(99,102,241,0.1);color:var(--accent);">
+                    <i class="fa-solid fa-chart-pie"></i>
+                </div>
+                <div class="Invest-Info">
+                    <h3>Creator Index Fund</h3>
+                    <p>A diversified fund composed of equity stakes in the top-performing creator catalogs on CORE. When the creator economy grows, your investment grows with it.</p>
+                    <div class="Invest-Meta">
+                        <div class="Invest-Meta-Item">
+                            <div class="Invest-Meta-Val">9.4%</div>
+                            <div class="Invest-Meta-Lbl">Avg. Annual Return</div>
+                        </div>
+                        <div class="Invest-Meta-Item">
+                            <div class="Invest-Meta-Val">$50</div>
+                            <div class="Invest-Meta-Lbl">Minimum Investment</div>
+                        </div>
+                    </div>
+                    <span class="Invest-Risk risk-med">Medium Risk</span>
+                </div>
+            </div>
+            <div class="Invest-Card reveal">
+                <div class="Invest-Icon" style="background:rgba(34,197,94,0.1);color:#22c55e;">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div class="Invest-Info">
+                    <h3>Stable Yield Vault</h3>
+                    <p>Low-risk, steady returns. Your capital is deployed into a curated mix of bonds, stable assets, and short-term instruments. Ideal for creators who want growth without volatility.</p>
+                    <div class="Invest-Meta">
+                        <div class="Invest-Meta-Item">
+                            <div class="Invest-Meta-Val">5.8%</div>
+                            <div class="Invest-Meta-Lbl">Avg. Annual Return</div>
+                        </div>
+                        <div class="Invest-Meta-Item">
+                            <div class="Invest-Meta-Val">$10</div>
+                            <div class="Invest-Meta-Lbl">Minimum Investment</div>
+                        </div>
+                    </div>
+                    <span class="Invest-Risk risk-low">Low Risk</span>
+                </div>
+            </div>
+            <div class="Invest-Card reveal">
+                <div class="Invest-Icon" style="background:rgba(168,85,247,0.1);color:#a855f7;">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+                <div class="Invest-Info">
+                    <h3>IP Growth Fund</h3>
+                    <p>Invest in emerging creator catalogs before they hit their ceiling. CORE's valuation engine identifies high-upside IP portfolios — you invest early, and share in their growth.</p>
+                    <div class="Invest-Meta">
+                        <div class="Invest-Meta-Item">
+                            <div class="Invest-Meta-Val">18.2%</div>
+                            <div class="Invest-Meta-Lbl">Avg. Annual Return</div>
+                        </div>
+                        <div class="Invest-Meta-Item">
+                            <div class="Invest-Meta-Val">$500</div>
+                            <div class="Invest-Meta-Lbl">Minimum Investment</div>
+                        </div>
+                    </div>
+                    <span class="Invest-Risk risk-high">Higher Risk</span>
+                </div>
+            </div>
+            <div class="Invest-Card reveal">
+                <div class="Invest-Icon" style="background:rgba(251,191,36,0.1);color:#fbbf24;">
+                    <i class="fa-solid fa-building"></i>
+                </div>
+                <div class="Invest-Info">
+                    <h3>Real Estate via Revenue</h3>
+                    <p>Fractional real estate ownership, funded directly by your creator income. CORE routes a portion of each payout into property — so your content literally builds brick and mortar.</p>
+                    <div class="Invest-Meta">
+                        <div class="Invest-Meta-Item">
+                            <div class="Invest-Meta-Val">7.1%</div>
+                            <div class="Invest-Meta-Lbl">Avg. Annual Return</div>
+                        </div>
+                        <div class="Invest-Meta-Item">
+                            <div class="Invest-Meta-Val">$100</div>
+                            <div class="Invest-Meta-Lbl">Minimum Investment</div>
+                        </div>
+                    </div>
+                    <span class="Invest-Risk risk-low">Low Risk</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── WEALTH LAB TOOLS ── -->
+    <section class="Tools-Section">
+        <div class="Lab-Header reveal">
+            <span class="label">PLANNING TOOLS</span>
+            <h1>The workshop behind your wealth strategy</h1>
+            <p>Wealth Lab isn't just an investment platform — it's a full financial planning suite built around how creators earn, spend, and grow.</p>
+        </div>
+        <div class="Tools-Grid">
+            <div class="Tool-Card reveal">
+                <div class="Tool-Icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                <div class="Tool-Info">
+                    <h3>Revenue Forecaster</h3>
+                    <p>Model your next 12 months of creator income based on historical trends, audience growth, and seasonal patterns. See best case, worst case, and realistic projections side by side.</p>
+                    <span class="Tool-Tag">All Plans</span>
+                </div>
+            </div>
+            <div class="Tool-Card reveal">
+                <div class="Tool-Icon"><i class="fa-solid fa-calculator"></i></div>
+                <div class="Tool-Info">
+                    <h3>Equity Score Simulator</h3>
+                    <p>Model different growth scenarios and see exactly how each action — registering a new IP, connecting a channel, growing your audience — moves your equity score and unlocks new products.</p>
+                    <span class="Tool-Tag">All Plans</span>
+                </div>
+            </div>
+            <div class="Tool-Card reveal">
+                <div class="Tool-Icon"><i class="fa-solid fa-receipt"></i></div>
+                <div class="Tool-Info">
+                    <h3>Tax Vault Planner</h3>
+                    <p>Every payout automatically allocates your estimated tax reserve into a protected vault. No more year-end surprises. Includes multi-country tax rate support for international creators.</p>
+                    <span class="Tool-Tag">Pro & Enterprise</span>
+                </div>
+            </div>
+            <div class="Tool-Card reveal">
+                <div class="Tool-Icon"><i class="fa-solid fa-rotate"></i></div>
+                <div class="Tool-Info">
+                    <h3>Reinvestment Router</h3>
+                    <p>Set rules once and let CORE handle the rest. Define what percentage of each payout goes to investing, tax vault, operating expenses, and personal withdrawal — automatically, every cycle.</p>
+                    <span class="Tool-Tag">Pro & Enterprise</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── ROI CALCULATOR ── -->
+    <section class="Calc-Section">
+        <div class="Calc-Layout">
+            <div class="Calc-Text reveal">
+                <span class="label">WEALTH CALCULATOR</span>
+                <h1>See what your earnings could become.</h1>
+                <p>Most creators never run the numbers. This calculator shows you the real difference between withdrawing and investing your creator income over time — so you can make the decision with full clarity.</p>
+                <p style="color:var(--text-sub);font-size:0.85rem;margin-top:16px;line-height:1.6;">Returns shown are illustrative projections based on historical fund performance. Past performance does not guarantee future results.</p>
+            </div>
+            <div class="Calc-Box reveal">
+                <h3>Wealth Projection Calculator</h3>
+                <div class="Calc-Field">
+                    <label>Monthly Creator Revenue</label>
+                    <span class="Calc-Field-Val" id="revenue-val">$5,000</span>
+                    <input type="range" id="revenue-slider" min="500" max="50000" step="500" value="5000">
+                    <div class="Calc-Field-Row"><span>$500</span><span>$50,000</span></div>
+                </div>
+                <div class="Calc-Field">
+                    <label>% You Want to Invest</label>
+                    <span class="Calc-Field-Val" id="invest-val">30%</span>
+                    <input type="range" id="invest-slider" min="5" max="80" step="5" value="30">
+                    <div class="Calc-Field-Row"><span>5%</span><span>80%</span></div>
+                </div>
+                <div class="Calc-Field">
+                    <label>Time Horizon</label>
+                    <span class="Calc-Field-Val" id="time-val">3 Years</span>
+                    <input type="range" id="time-slider" min="1" max="10" step="1" value="3">
+                    <div class="Calc-Field-Row"><span>1 Year</span><span>10 Years</span></div>
+                </div>
+                <hr class="Calc-Divider">
+                <div class="Calc-Results">
+                    <div class="Calc-Result-Row">
+                        <span class="Calc-Result-Label">Monthly amount invested</span>
+                        <span class="Calc-Result-Val" id="monthly-invest">$1,500</span>
+                    </div>
+                    <div class="Calc-Result-Row">
+                        <span class="Calc-Result-Label">Total capital deployed</span>
+                        <span class="Calc-Result-Val" id="total-deployed">$54,000</span>
+                    </div>
+                    <div class="Calc-Result-Row">
+                        <span class="Calc-Result-Label">Projected portfolio value</span>
+                        <span class="Calc-Result-Val accent" id="projected-val">$62,841</span>
+                    </div>
+                    <div class="Calc-Result-Row">
+                        <span class="Calc-Result-Label">Total returns earned</span>
+                        <span class="Calc-Result-Val green" id="total-returns">+$8,841</span>
+                    </div>
+                </div>
+                <button class="Calc-CTA">Start Investing Today ↗</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── PRICING ── -->
+    <section class="Pricing-Section">
+        <div class="Lab-Header reveal">
+            <span class="label">WEALTH LAB PLANS</span>
+            <h1>Choose your growth engine</h1>
+            <p>Every plan includes the core investing tools. Upgrade as your wealth and ambitions scale.</p>
+        </div>
+        <div class="Price-Grid">
+            <div class="Price-Card reveal">
+                <h3>Emerging</h3>
+                <div class="Price-Amount">$0<span>/mo</span></div>
+                <div class="Price-Sub">Free forever. No credit card needed.</div>
+                <hr class="Price-Divider">
+                <ul class="Price-Features">
+                    <li><i class="fa-solid fa-check yes"></i> Revenue Forecaster (basic)</li>
+                    <li><i class="fa-solid fa-check yes"></i> Stable Yield Vault access</li>
+                    <li><i class="fa-solid fa-check yes"></i> Creator Index Fund access</li>
+                    <li><i class="fa-solid fa-check yes"></i> Manual withdrawal to bank</li>
+                    <li><i class="fa-solid fa-check yes"></i> 5% payout processing fee</li>
+                    <li><i class="fa-solid fa-xmark no"></i> Tax Vault Planner</li>
+                    <li><i class="fa-solid fa-xmark no"></i> Reinvestment Router</li>
+                    <li><i class="fa-solid fa-xmark no"></i> IP Growth Fund access</li>
+                    <li><i class="fa-solid fa-xmark no"></i> Real Estate via Revenue</li>
+                </ul>
+                <button class="Price-Btn outline">Get Started Free</button>
+            </div>
+            <div class="Price-Card featured reveal">
+                <div class="popular-tag">Most Popular</div>
+                <h3>Pro Creator</h3>
+                <div class="Price-Amount">$49<span>/mo</span></div>
+                <div class="Price-Sub">Billed monthly. Cancel anytime.</div>
+                <hr class="Price-Divider">
+                <ul class="Price-Features">
+                    <li><i class="fa-solid fa-check yes"></i> Revenue Forecaster (advanced)</li>
+                    <li><i class="fa-solid fa-check yes"></i> All 4 investment products</li>
+                    <li><i class="fa-solid fa-check yes"></i> Tax Vault Planner</li>
+                    <li><i class="fa-solid fa-check yes"></i> Reinvestment Router</li>
+                    <li><i class="fa-solid fa-check yes"></i> Equity Score Simulator</li>
+                    <li><i class="fa-solid fa-check yes"></i> 1.5% payout processing fee</li>
+                    <li><i class="fa-solid fa-check yes"></i> Automated withdrawal rules</li>
+                    <li><i class="fa-solid fa-check yes"></i> Priority customer support</li>
+                    <li><i class="fa-solid fa-xmark no"></i> Dedicated wealth strategist</li>
+                </ul>
+                <button class="Price-Btn fill">Scale Now ↗</button>
+            </div>
+            <div class="Price-Card reveal">
+                <h3>Enterprise</h3>
+                <div class="Price-Amount">Custom<span></span></div>
+                <div class="Price-Sub">For creators earning $50k+ monthly.</div>
+                <hr class="Price-Divider">
+                <ul class="Price-Features">
+                    <li><i class="fa-solid fa-check yes"></i> Everything in Pro Creator</li>
+                    <li><i class="fa-solid fa-check yes"></i> Dedicated wealth strategist</li>
+                    <li><i class="fa-solid fa-check yes"></i> Custom investment portfolios</li>
+                    <li><i class="fa-solid fa-check yes"></i> Creator Bond issuance</li>
+                    <li><i class="fa-solid fa-check yes"></i> Institutional investor matching</li>
+                    <li><i class="fa-solid fa-check yes"></i> 0.5% payout processing fee</li>
+                    <li><i class="fa-solid fa-check yes"></i> Multi-entity tax structuring</li>
+                    <li><i class="fa-solid fa-check yes"></i> White-glove onboarding</li>
+                    <li><i class="fa-solid fa-check yes"></i> SLA-backed uptime guarantee</li>
+                </ul>
+                <button class="Price-Btn outline">Talk to Sales ↗</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── COMPARE TABLE ── -->
+    <section class="Compare-Section">
+        <div class="Lab-Header reveal">
+            <span class="label">WITHDRAW VS. INVEST</span>
+            <h1>The numbers don't lie</h1>
+            <p>Same $5,000 monthly revenue. Completely different outcomes over time.</p>
+        </div>
+        <table class="Compare-Table reveal">
+            <thead>
+                <tr>
+                    <th style="text-align:left;">Scenario</th>
+                    <th>Withdraw All</th>
+                    <th class="hl">Invest 30%</th>
+                    <th class="hl">Invest 50%</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="section-row"><td colspan="4">AFTER 1 YEAR</td></tr>
+                <tr>
+                    <td>Portfolio Value</td>
+                    <td>$0</td>
+                    <td><i class="fa-solid fa-check"></i> $19,422</td>
+                    <td><i class="fa-solid fa-check"></i> $32,370</td>
+                </tr>
+                <tr>
+                    <td>Returns Earned</td>
+                    <td>$0</td>
+                    <td><i class="fa-solid fa-check"></i> $1,422</td>
+                    <td><i class="fa-solid fa-check"></i> $2,370</td>
+                </tr>
+                <tr class="section-row"><td colspan="4">AFTER 3 YEARS</td></tr>
+                <tr>
+                    <td>Portfolio Value</td>
+                    <td>$0</td>
+                    <td><i class="fa-solid fa-check"></i> $62,841</td>
+                    <td><i class="fa-solid fa-check"></i> $104,735</td>
+                </tr>
+                <tr>
+                    <td>Returns Earned</td>
+                    <td>$0</td>
+                    <td><i class="fa-solid fa-check"></i> $8,841</td>
+                    <td><i class="fa-solid fa-check"></i> $14,735</td>
+                </tr>
+                <tr class="section-row"><td colspan="4">AFTER 5 YEARS</td></tr>
+                <tr>
+                    <td>Portfolio Value</td>
+                    <td>$0</td>
+                    <td><i class="fa-solid fa-check"></i> $110,494</td>
+                    <td><i class="fa-solid fa-check"></i> $184,157</td>
+                </tr>
+                <tr>
+                    <td>Returns Earned</td>
+                    <td>$0</td>
+                    <td><i class="fa-solid fa-check"></i> $20,494</td>
+                    <td><i class="fa-solid fa-check"></i> $34,157</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- ── FAQ ── -->
+    <section class="FAQ-Section">
+        <div class="Lab-Header reveal">
+            <span class="label">GOT QUESTIONS</span>
+            <h1>Everything about Wealth Lab</h1>
+        </div>
+        <div class="FAQ-Grid">
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">Can I withdraw my invested money at any time? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">Yes — there are no lock-in periods on any Wealth Lab investment product. You can withdraw your capital at any time. Withdrawals from the Stable Yield Vault and Creator Index Fund process within 1–3 business days. The IP Growth Fund and Real Estate via Revenue may take up to 5 business days depending on liquidity.</div>
+            </div>
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">Can I upgrade or downgrade my plan anytime? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">Absolutely. Upgrade from Emerging to Pro Creator at any time — your new features activate immediately and you're billed pro-rata for the remainder of the month. Downgrading takes effect at the start of your next billing cycle. Any active investments remain untouched regardless of plan.</div>
+            </div>
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">How accurate is the ROI calculator? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">The calculator uses each fund's 3-year historical average return as its baseline rate. It's a projection tool designed to illustrate the power of consistent investing — not a guarantee of returns. Actual results will vary based on market conditions, fund performance, and timing of investments.</div>
+            </div>
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">What's included in the Enterprise plan? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">Enterprise is a fully custom engagement designed for creators earning $50k or more per month. It includes everything in Pro Creator plus a dedicated wealth strategist, custom portfolio construction, Creator Bond issuance capability, institutional investor introductions, multi-entity tax structuring, and a white-glove onboarding experience. Pricing is based on your revenue volume and product usage.</div>
+            </div>
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">Is my invested capital protected? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">All Wealth Lab investment products are managed by regulated asset managers and held in segregated accounts — meaning your funds are never commingled with CORE's operating capital. The Stable Yield Vault carries FDIC-equivalent protection up to $250,000 where applicable. All other products carry standard market risk disclosures available in your dashboard.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── FINAL CTA ── -->
+    <section class="Final-CTA">
+        <div class="CTA-Box reveal">
+            <h1>Start building wealth that outlasts any algorithm.</h1>
+            <p>Join 450,000+ creators putting their earnings to work on CORE.</p>
+            <button class="Signup-btn">Start Building Free ↗</button>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    <div class="Footer-Content">
+        <div class="Footer-Brand">
+            <h2>CORE<span style="color:var(--accent)">.</span></h2>
+            <p>The OS for the New Creative Economy.</p>
+        </div>
+        <div class="Footer-Links">
+            <div class="Link-Group">
+                <h4>Platform</h4>
+                <a href="/Manuscript.html">Manuscripts</a>
+                <a href="/Channels.html">Channels</a>
+                <a href="/Equity.html">Equity</a>
+                <a href="#">Wealth Lab</a>
+            </div>
+            <div class="Link-Group">
+                <h4>Company</h4>
+                <a href="#">About</a>
+                <a href="#">Careers</a>
+                <a href="#">Legal</a>
+            </div>
+        </div>
+    </div>
+    <div class="Footer-Bottom">
+        <p>&copy; 2026 CORE TECH. Designed for the ambitious creator.</p>
+    </div>
+</footer>
+
+<script>
+    // Theme toggle
+    const toggle = document.getElementById('theme-toggle');
+    const html = document.documentElement;
+    toggle.addEventListener('click', () => {
+        const isDark = html.getAttribute('data-theme') === 'dark';
+        html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        toggle.innerHTML = isDark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+    });
+
+    // Mobile menu
+    document.getElementById('menu-open').addEventListener('click', () => {
+        document.getElementById('mobile-menu').classList.add('active');
+    });
+    document.getElementById('menu-close').addEventListener('click', () => {
+        document.getElementById('mobile-menu').classList.remove('active');
+    });
+
+    // Scroll reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+    }, { threshold: 0.12 });
+    reveals.forEach(el => observer.observe(el));
+
+    // FAQ accordion
+    document.querySelectorAll('.FAQ-Question').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const answer = btn.nextElementSibling;
+            const isOpen = answer.classList.contains('open');
+            document.querySelectorAll('.FAQ-Answer').forEach(a => a.classList.remove('open'));
+            document.querySelectorAll('.FAQ-Question').forEach(b => b.classList.remove('open'));
+            if (!isOpen) { answer.classList.add('open'); btn.classList.add('open'); }
+        });
+    });
+
+    // ROI Calculator
+    const revenueSlider = document.getElementById('revenue-slider');
+    const investSlider = document.getElementById('invest-slider');
+    const timeSlider = document.getElementById('time-slider');
+
+    function formatCurrency(val) {
+        return '$' + Math.round(val).toLocaleString();
+    }
+
+    function calcProjection() {
+        const monthly = parseFloat(revenueSlider.value);
+        const pct = parseFloat(investSlider.value) / 100;
+        const years = parseFloat(timeSlider.value);
+        const rate = 0.08 / 12; // 8% annual, monthly compounding
+        const months = years * 12;
+        const monthlyInvest = monthly * pct;
+
+        // Future value of recurring investment
+        const fv = monthlyInvest * ((Math.pow(1 + rate, months) - 1) / rate);
+        const deployed = monthlyInvest * months;
+        const returns = fv - deployed;
+
+        document.getElementById('revenue-val').textContent = formatCurrency(monthly);
+        document.getElementById('invest-val').textContent = Math.round(pct * 100) + '%';
+        document.getElementById('time-val').textContent = years + (years === 1 ? ' Year' : ' Years');
+        document.getElementById('monthly-invest').textContent = formatCurrency(monthlyInvest);
+        document.getElementById('total-deployed').textContent = formatCurrency(deployed);
+        document.getElementById('projected-val').textContent = formatCurrency(fv);
+        document.getElementById('total-returns').textContent = '+' + formatCurrency(returns);
+    }
+
+    revenueSlider.addEventListener('input', calcProjection);
+    investSlider.addEventListener('input', calcProjection);
+    timeSlider.addEventListener('input', calcProjection);
+    calcProjection();
+
+    const SUPABASE_URL = 'https://jmgstdwpfsyojiukxgbo.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptZ3N0ZHdwZnN5b2ppdWt4Z2JvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NzQ3NjksImV4cCI6MjA5NDI1MDc2OX0.r0UfhaU-piIxdSnE1-dfX_s4JQ-pVvjrXxHdWMVdEa0';
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+async function checkAuth() {
+    try {
+        const { data: { session } } = await _supabase.auth.getSession();
+        
+        if (session) {
+            const user = session.user;
+            
+            // 1. Fetch the actual profile data from your table
+            const { data: profile } = await _supabase
+                .from('profiles')
+                .select('first_name, last_name')
+                .eq('id', user.id)
+                .single();
+
+            // 2. Logic to determine display name and initials
+            // Priority: Profile Name > Email Prefix > Default 'C'
+            const firstName = profile?.first_name || user.email?.split('@')[0] || 'C';
+            const lastName = profile?.last_name || '';
+            
+            // Generate initials (First letter of First Name + First letter of Last Name)
+            const initial1 = firstName.charAt(0);
+            const initial2 = lastName.charAt(0);
+            const finalInitials = (initial1 + initial2).toUpperCase();
+
+            // 3. Update the UI
+            document.body.classList.add('authenticated');
+            
+            const guestLinks = document.getElementById('auth-guest-links');
+            const profileContainer = document.getElementById('profile-container');
+            const mobileCtaLogout = document.getElementById('mobile-cta-logout');
+            const mobileCtaLogin = document.getElementById('mobile-cta-login');
+
+            if (guestLinks) guestLinks.style.display = 'none';
+            if (profileContainer) profileContainer.style.display = 'flex';
+            if (mobileCtaLogout) mobileCtaLogout.style.display = 'none';
+            if (mobileCtaLogin) mobileCtaLogin.style.display = 'block';
+
+            // Inject the data
+            document.getElementById('header-initials').textContent = finalInitials;
+            document.getElementById('dropdown-email').textContent = user.email;
+            document.getElementById('dropdown-name').textContent = lastName ? `${firstName} ${lastName}` : firstName;
+        }
+    } catch (err) {
+        console.warn('Equity auth check failed:', err);
+    }
+}
+
+    document.getElementById('profile-trigger')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('profile-dropdown')?.classList.toggle('active');
+    });
+    document.addEventListener('click', () => {
+        document.getElementById('profile-dropdown')?.classList.remove('active');
+    });
+
+    document.getElementById('logout-btn')?.addEventListener('click', async (e) => {
+        e.preventDefault();
+        await _supabase.auth.signOut();
+        window.location.reload();
+    });
+
+    checkAuth();
+</script>
+
+</body>
+</html>

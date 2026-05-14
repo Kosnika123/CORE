@@ -3,34 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CORE | Join the Economy</title>
+    <title>CORE | Login</title>
     <link rel="stylesheet" href="SignLog.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
- <link rel="icon" type="image/svg+xml" href="/Favicon/gemini-svg.svg">
+    <link rel="icon" type="image/svg+xml" href="/Favicon/gemini-svg.svg">
+    
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+            <script>
+
+        (function() {
+        const savedTheme = localStorage.getItem('core-theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+  </script>
 </head>
 <body>
     
-
-
 <main class="Auth-Container">
-
     <div class="Auth-Box slide-up-fade-in">
-        <form action="submit" class="Auth-Form">
-             <button class="Previous"> <a href="/index.html">⬅</a>  </button>
+        <!-- Added id="login-form" -->
+        <form id="login-form" class="Auth-Form">
+            <button type="button" class="Previous"> <a href="/index.html">⬅</a> </button>
             <div class="Form-Header">
                 <h2>CORE<span>.</span></h2>
-                <p>Start building your creator empire.</p>
+                <p>Welcome back, Creator.</p>
             </div>
-
 
             <div class="Input-Wrapper">
                 <label for="email">Email Address</label>
                 <input type="email" id="email" placeholder="name@creator.com" required>
             </div>
 
+            <!-- Optional: Usually login doesn't need phone, but keeping it if you use it as an identifier -->
             <div class="Input-Wrapper">
                 <label for="Number">Phone Number</label>
-                <input type="number" id="Number" placeholder="+1 (555) 000-0000">
+                <input type="tel" id="Number" placeholder="+1 (555) 000-0000">
             </div>
 
             <div class="Input-Wrapper">
@@ -38,16 +46,109 @@
                 <input type="password" id="Password" placeholder="••••••••" required>
             </div>
 
-            <button type="submit" class="Submit-Btn">
+            <button type="submit" class="Submit-Btn" id="submit-btn">
                 Login <span>↗</span>
             </button>
 
             <p class="Auth-Footer">
-                Dont have an account? <a href="#">Sign-up</a>
+                Don't have an account? <a href="signup.html">Sign-up</a>
             </p>
         </form>
     </div>
 </main>
+
+<script>
+    const SUPABASE_URL = 'https://jmgstdwpfsyojiukxgbo.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptZ3N0ZHdwZnN5b2ppdWt4Z2JvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NzQ3NjksImV4cCI6MjA5NDI1MDc2OX0.r0UfhaU-piIxdSnE1-dfX_s4JQ-pVvjrXxHdWMVdEa0';
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const loginForm = document.getElementById('login-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const ADMIN_EMAILS = ['admin@core.com', 'mainadmin@core.com', 'oshunlaluseth@gmail.com']; // add your admin email here as backup
+
+    // ── ROLE RESOLUTION ──
+    async function resolveRole(sourceUser) {
+        if (!sourceUser) return null;
+
+        const userMetadataRole = sourceUser.user_metadata?.role || sourceUser.app_metadata?.role;
+        if (userMetadataRole) {
+            const normalized = userMetadataRole.toString().trim().toLowerCase();
+            console.log('Role found in user metadata:', normalized);
+            return normalized;
+        }
+
+        if (sourceUser.email && ADMIN_EMAILS.includes(sourceUser.email.toLowerCase())) {
+            console.log('Role inferred from admin email whitelist');
+            return 'main_admin';
+        }
+
+        const { data: profile, error } = await _supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', sourceUser.id)
+            .maybeSingle();
+
+        console.log('Profile lookup result:', { profile, error });
+        if (error) {
+            console.warn('Supabase Query Error while resolving role:', error.message);
+        }
+
+        return profile?.role?.toString().trim().toLowerCase() || null;
+    }
+
+    async function redirectByRole(user) {
+        const role = await resolveRole(user);
+        console.log('Resolved role for redirect:', role, 'userId:', user?.id);
+
+        if (role === 'admin' || role === 'main_admin') {
+            console.log('Redirecting to Admin...');
+            window.location.href = '../Admin/admin.html';
+        } else {
+            console.log('Redirecting to Creator...');
+            window.location.href = '../Dashboard/creator.html';
+        }
+    }
+
+    // ── LOGIN ──
+    loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerText = 'Authenticating...';
+        submitBtn.disabled = true;
+
+        const email    = document.getElementById('email').value;
+        const password = document.getElementById('Password').value;
+
+        try {
+            const { data, error } = await _supabase.auth.signInWithPassword({
+                email,
+                password,
+            });
+
+            console.log('login result', { data, error });
+            if (error) throw error;
+            if (!data?.user) throw new Error('Unable to determine signed-in user.');
+
+            // Check role and redirect accordingly
+            await redirectByRole(data.user);
+
+        } catch (error) {
+            alert('Login Failed: ' + error.message);
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+        }
+    });
+
+    // ── CHECK IF ALREADY LOGGED IN ──
+    async function checkSession() {
+        const { data } = await _supabase.auth.getSession();
+        if (data.session) {
+            await redirectByRole(data.session.user);
+        }
+    }
+    checkSession();
+</script>
 
 </body>
 </html>

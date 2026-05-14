@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CORE | Equity</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/svg+xml" href="/Favicon/gemini-svg.svg">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('core-theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;500;800&display=swap');
+
+        :root {
+            --bg: #0f172a;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --accent: #6366f1;
+            --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --input-bg: #1e293b;
+        }
+
+        [data-theme="light"] {
+            --bg: #f1f5f9;
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --accent: #4f46e5;
+            --glass: rgba(0, 0, 0, 0.02);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --input-bg: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; transition: background 0.3s ease, color 0.3s ease; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* ── HEADER ── */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 30px 5%;
+        }
+        .Title-Nav { display: flex; align-items: center; }
+        .Title h1 { font-weight: 800; letter-spacing: -2px; }
+        nav a { margin-left: 30px; text-decoration: none; color: var(--text-sub); font-weight: 500; font-size: 0.9rem; }
+        nav a:hover { color: var(--accent); }
+        nav a.active { color: var(--text-main); }
+        .header-btn { display: flex; gap: 15px; align-items: center; }
+        .theme-btn { background: none; border: none; color: var(--text-main); cursor: pointer; font-size: 1.2rem; }
+        .Login-btn { padding: 10px 20px; background: transparent; border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 12px; cursor: pointer; font-family: 'Inter', sans-serif; }
+        .Signup-btn { padding: 10px 25px; background: var(--accent-gradient); border: none; color: white; border-radius: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 15px rgba(99,102,241,0.3); font-family: 'Inter', sans-serif; }
+        .hamburger { display: none; background: none; border: none; color: var(--text-main); font-size: 1.5rem; cursor: pointer; }
+
+        .authenticated .Login-btn,
+        .authenticated .Signup-btn:not(.keep-cta) {
+            display: none;
+        }
+        .authenticated #auth-guest-links {
+            display: none !important;
+        }
+        .authenticated #profile-container {
+            display: flex !important;
+        }
+
+        .profile-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .profile-trigger {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--accent-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 2px solid var(--glass-border);
+            transition: transform 0.2s ease;
+        }
+        .profile-trigger:hover {
+            transform: scale(1.05);
+        }
+        .profile-trigger span {
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 800;
+        }
+        .profile-dropdown {
+            position: absolute;
+            top: calc(100% + 15px);
+            right: 0;
+            width: 220px;
+            background: var(--input-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+        }
+        .profile-dropdown.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        .dropdown-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            color: var(--text-sub);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border-radius: 10px;
+            transition: 0.2s ease;
+        }
+        .dropdown-link:hover {
+            background: var(--glass);
+            color: var(--text-main);
+        }
+        .dropdown-link i {
+            font-size: 1rem;
+            width: 20px;
+            text-align: center;
+        }
+        .dropdown-link.logout {
+            color: #ef4444;
+            margin-top: 5px;
+            border-top: 1px solid var(--glass-border);
+            border-radius: 0 0 10px 10px;
+        }
+        .dropdown-link.logout:hover {
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .mobile-menu {
+            position: fixed; top: 0; right: -100%; width: 100%; height: 100vh;
+            background: var(--bg); z-index: 2000; display: flex;
+            flex-direction: column; justify-content: center; align-items: center;
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .mobile-menu.active { right: 0; }
+        .close-menu { position: absolute; top: 30px; right: 5%; background: none; border: none; color: var(--text-main); font-size: 2rem; cursor: pointer; }
+        .mobile-menu nav { display: flex; flex-direction: column; text-align: center; gap: 30px; }
+        .mobile-menu nav a { font-size: 1.5rem; font-weight: 800; color: var(--text-main); text-decoration: none; margin-left: 0; }
+        .mobile-menu hr { border: none; border-top: 1px solid var(--glass-border); width: 50px; margin: 10px auto; }
+
+        @media (max-width: 968px) {
+            .desktop-nav, .hide-mobile { display: none; }
+            .hamburger { display: block; }
+            header { padding: 20px 5%; }
+        }
+
+        /* ── SHARED ── */
+        .label { color: var(--accent); font-weight: 800; font-size: 0.8rem; letter-spacing: 2px; display: block; margin-bottom: 14px; }
+        .Lab-Header { text-align: center; margin-bottom: 60px; }
+        .Lab-Header h1 { font-size: 2.8rem; font-weight: 800; line-height: 1.15; }
+        .Lab-Header p { color: var(--text-sub); margin-top: 16px; font-size: 1rem; max-width: 560px; margin-left: auto; margin-right: auto; line-height: 1.6; }
+
+        /* ── HERO ── */
+        .Hero-section {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 80px 5% 100px; gap: 60px;
+        }
+        .Hero-text { flex: 1; }
+        .Hero-text .label { margin-bottom: 18px; }
+        .Hero-text h1 { font-size: 3.5rem; line-height: 1.1; margin-bottom: 25px; font-weight: 800; }
+        .Hero-text b { background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .Hero-text p { font-size: 1.1rem; color: var(--text-sub); margin-bottom: 40px; max-width: 500px; line-height: 1.6; }
+        .Hero-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+        .Hero-visual { flex: 1; }
+
+        /* Equity Score Hero Card */
+        .Score-Hero-Card {
+            background: var(--input-bg); border: 1px solid var(--glass-border);
+            border-radius: 28px; padding: 36px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+        }
+        .Score-Hero-Top {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 30px;
+        }
+        .Score-Hero-Top span { font-size: 0.85rem; font-weight: 700; color: var(--text-sub); }
+        .Score-Live-Badge {
+            font-size: 0.7rem; font-weight: 700; color: #22c55e;
+            background: rgba(34,197,94,0.1); padding: 4px 12px;
+            border-radius: 20px; border: 1px solid rgba(34,197,94,0.25);
+        }
+        .Score-Circle-Wrap { text-align: center; margin-bottom: 30px; position: relative; }
+        .Score-Ring {
+            width: 160px; height: 160px; border-radius: 50%;
+            background: conic-gradient(#6366f1 0% 74%, rgba(255,255,255,0.07) 74% 100%);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto; box-shadow: 0 0 40px rgba(99,102,241,0.25);
+            position: relative;
+        }
+        .Score-Ring::before {
+            content: ''; position: absolute; width: 120px; height: 120px;
+            border-radius: 50%; background: var(--input-bg);
+        }
+        .Score-Inner { position: relative; z-index: 1; text-align: center; }
+        .Score-Number {
+            font-size: 2.4rem; font-weight: 800;
+            background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            display: block;
+        }
+        .Score-Label { font-size: 0.65rem; color: var(--text-sub); font-weight: 600; letter-spacing: 1px; }
+        .Score-Tier {
+            text-align: center; margin-bottom: 28px;
+        }
+        .Score-Tier-Badge {
+            display: inline-block; background: var(--accent-gradient);
+            color: white; font-size: 0.75rem; font-weight: 800;
+            padding: 6px 18px; border-radius: 20px; letter-spacing: 1px;
+        }
+        .Score-Breakdown { display: flex; flex-direction: column; gap: 12px; }
+        .Score-Row { display: flex; align-items: center; gap: 12px; }
+        .Score-Row-Label { font-size: 0.78rem; color: var(--text-sub); width: 130px; flex-shrink: 0; }
+        .Score-Bar { flex: 1; height: 6px; background: var(--glass-border); border-radius: 99px; overflow: hidden; }
+        .Score-Bar-Fill { height: 100%; border-radius: 99px; background: var(--accent-gradient); }
+        .Score-Row-Val { font-size: 0.78rem; font-weight: 700; width: 34px; text-align: right; flex-shrink: 0; }
+
+        /* ── STATS BAR ── */
+        .Stats-Section {
+            display: flex; justify-content: space-around; padding: 60px 8%;
+            text-align: center; border-top: 1px solid var(--glass-border);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .Stat-Box h2 {
+            font-size: 3rem;
+            background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+        .Stat-Box p { color: var(--text-sub); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 8px; }
+
+        /* ── WHAT IS CREATOR EQUITY ── */
+        .Pillars-Section {
+            padding: 100px 8%;
+            background: var(--glass);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .Pillars-Grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px;
+        }
+        .Pillar-Card {
+            background: var(--bg); border: 1px solid var(--glass-border);
+            border-radius: 24px; padding: 44px 36px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+            position: relative; overflow: hidden;
+        }
+        .Pillar-Card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0;
+            height: 3px; background: var(--accent-gradient);
+        }
+        .Pillar-Card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(99,102,241,0.12); }
+        .Pillar-Icon {
+            width: 60px; height: 60px; border-radius: 16px;
+            background: rgba(99,102,241,0.1); display: flex;
+            align-items: center; justify-content: center;
+            font-size: 1.6rem; color: var(--accent); margin-bottom: 24px;
+        }
+        .Pillar-Card h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 14px; }
+        .Pillar-Card p { color: var(--text-sub); font-size: 0.9rem; line-height: 1.7; margin-bottom: 20px; }
+        .Pillar-Example {
+            background: rgba(99,102,241,0.07); border: 1px solid rgba(99,102,241,0.15);
+            border-radius: 12px; padding: 14px 16px;
+        }
+        .Pillar-Example span { font-size: 0.75rem; color: var(--accent); font-weight: 600; display: block; margin-bottom: 4px; letter-spacing: 0.5px; }
+        .Pillar-Example p { color: var(--text-main); font-size: 0.82rem; margin: 0; line-height: 1.5; }
+
+        /* ── EQUITY SCORE ── */
+        .Score-Section { padding: 100px 8%; }
+        .Score-Layout {
+            display: grid; grid-template-columns: 1.1fr 1fr; gap: 70px; align-items: center;
+        }
+        .Score-Card-Full {
+            background: var(--input-bg); border: 1px solid var(--glass-border);
+            border-radius: 28px; padding: 40px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.3);
+        }
+        .Score-Card-Header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 32px; padding-bottom: 20px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .Score-Card-Header-Left h3 { font-size: 1rem; font-weight: 800; margin-bottom: 4px; }
+        .Score-Card-Header-Left span { font-size: 0.75rem; color: var(--text-sub); }
+        .Score-Big {
+            text-align: center; margin-bottom: 32px;
+        }
+        .Score-Big-Number {
+            font-size: 5rem; font-weight: 800; line-height: 1;
+            background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .Score-Big-Label { color: var(--text-sub); font-size: 0.8rem; margin-top: 6px; }
+        .Score-Big-Tier {
+            display: inline-block; background: var(--accent-gradient);
+            color: white; font-size: 0.7rem; font-weight: 800;
+            padding: 5px 16px; border-radius: 20px; margin-top: 12px; letter-spacing: 1px;
+        }
+        .Score-Factors { display: flex; flex-direction: column; gap: 16px; margin-bottom: 28px; }
+        .Score-Factor { display: flex; align-items: center; gap: 14px; }
+        .Score-Factor-Icon {
+            width: 38px; height: 38px; border-radius: 10px;
+            background: rgba(99,102,241,0.1); display: flex;
+            align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .Score-Factor-Icon i { color: var(--accent); font-size: 0.9rem; }
+        .Score-Factor-Info { flex: 1; }
+        .Score-Factor-Info label { font-size: 0.78rem; font-weight: 600; display: block; margin-bottom: 5px; }
+        .Score-Factor-Bar { height: 5px; background: var(--glass-border); border-radius: 99px; overflow: hidden; }
+        .Score-Factor-Fill { height: 100%; border-radius: 99px; background: var(--accent-gradient); }
+        .Score-Factor-Val { font-size: 0.78rem; font-weight: 700; flex-shrink: 0; width: 34px; text-align: right; }
+        .Score-Unlocks {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+        }
+        .Score-Unlock-Item {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 0.78rem; color: var(--text-sub);
+        }
+        .Score-Unlock-Item i { color: #22c55e; font-size: 0.8rem; }
+
+        .Score-Text .label { margin-bottom: 14px; }
+        .Score-Text h1 { font-size: 2.6rem; font-weight: 800; line-height: 1.15; margin-bottom: 20px; }
+        .Score-Text p { color: var(--text-sub); font-size: 1rem; line-height: 1.7; margin-bottom: 28px; }
+        .Score-Text-Feature { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
+        .Score-Text-Feature-Icon {
+            width: 40px; height: 40px; border-radius: 11px;
+            background: rgba(99,102,241,0.1); display: flex;
+            align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .Score-Text-Feature-Icon i { color: var(--accent); font-size: 1rem; }
+        .Score-Text-Feature h4 { font-size: 0.88rem; font-weight: 700; margin-bottom: 3px; }
+        .Score-Text-Feature p { color: var(--text-sub); font-size: 0.82rem; line-height: 1.5; margin: 0; }
+
+        /* ── EQUITY GROWTH TIERS ── */
+        .Tiers-Section {
+            padding: 100px 8%;
+            background: var(--glass);
+            border-top: 1px solid var(--glass-border);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .Tiers-Track {
+            position: relative; max-width: 900px; margin: 0 auto;
+            display: flex; flex-direction: column; gap: 0;
+        }
+        .Tiers-Track::before {
+            content: ''; position: absolute; left: 28px; top: 40px; bottom: 40px;
+            width: 2px; background: var(--accent-gradient); opacity: 0.3;
+        }
+        .Tier-Item {
+            display: flex; align-items: flex-start; gap: 32px;
+            padding: 32px 0; position: relative;
+        }
+        .Tier-Dot {
+            width: 58px; height: 58px; border-radius: 50%;
+            background: var(--accent-gradient); display: flex;
+            align-items: center; justify-content: center;
+            font-size: 1.2rem; color: white; font-weight: 800;
+            flex-shrink: 0; box-shadow: 0 8px 24px rgba(99,102,241,0.35);
+            z-index: 1;
+        }
+        .Tier-Content {
+            flex: 1; background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: 20px; padding: 28px 32px;
+            transition: border-color 0.3s ease;
+        }
+        .Tier-Content:hover { border-color: var(--accent); }
+        .Tier-Head {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 12px;
+        }
+        .Tier-Head h3 { font-size: 1.1rem; font-weight: 800; }
+        .Tier-Score-Range {
+            font-size: 0.72rem; font-weight: 700; padding: 4px 12px;
+            border-radius: 20px; background: rgba(99,102,241,0.1);
+            color: var(--accent); border: 1px solid rgba(99,102,241,0.2);
+        }
+        .Tier-Content p { color: var(--text-sub); font-size: 0.88rem; line-height: 1.6; margin-bottom: 18px; }
+        .Tier-Perks { display: flex; flex-wrap: wrap; gap: 8px; }
+        .Tier-Perk {
+            font-size: 0.72rem; font-weight: 600; padding: 4px 12px;
+            border-radius: 20px; background: var(--glass);
+            border: 1px solid var(--glass-border); color: var(--text-sub);
+            display: flex; align-items: center; gap: 6px;
+        }
+        .Tier-Perk i { color: var(--accent); font-size: 0.7rem; }
+
+        /* ── EQUITY PRODUCTS ── */
+        .Products-Section { padding: 100px 8%; }
+        .Products-Grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px;
+        }
+        .Product-Card {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: 24px; padding: 40px 32px;
+            display: flex; flex-direction: column;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative; overflow: hidden;
+        }
+        .Product-Card.featured {
+            border: 2px solid var(--accent);
+            background: rgba(99,102,241,0.05);
+        }
+        .Product-Card.featured::before {
+            content: 'MOST USED';
+            position: absolute; top: -1px; right: 28px;
+            background: var(--accent-gradient); color: white;
+            font-size: 0.65rem; font-weight: 800; padding: 5px 14px;
+            border-radius: 0 0 12px 12px; letter-spacing: 1px;
+        }
+        .Product-Card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(99,102,241,0.15); }
+        .Product-Icon {
+            width: 58px; height: 58px; border-radius: 16px;
+            background: rgba(99,102,241,0.1); display: flex;
+            align-items: center; justify-content: center;
+            font-size: 1.5rem; color: var(--accent); margin-bottom: 22px;
+        }
+        .Product-Card h3 { font-size: 1.1rem; font-weight: 800; margin-bottom: 12px; }
+        .Product-Card p { color: var(--text-sub); font-size: 0.88rem; line-height: 1.65; flex: 1; margin-bottom: 24px; }
+        .Product-Detail {
+            background: rgba(99,102,241,0.07); border: 1px solid rgba(99,102,241,0.15);
+            border-radius: 12px; padding: 14px 16px; margin-bottom: 24px;
+        }
+        .Product-Detail-Val {
+            font-size: 1.5rem; font-weight: 800;
+            background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .Product-Detail-Lbl { color: var(--text-sub); font-size: 0.72rem; margin-top: 3px; }
+        .Product-Features { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+        .Product-Features li { display: flex; align-items: center; gap: 10px; font-size: 0.82rem; color: var(--text-sub); }
+        .Product-Features li i { color: var(--accent); font-size: 0.8rem; }
+        .Product-Btn {
+            padding: 13px; border-radius: 12px; font-weight: 700;
+            font-size: 0.88rem; cursor: pointer; font-family: 'Inter', sans-serif;
+            text-align: center; border: none; width: 100%;
+        }
+        .Product-Btn-Primary { background: var(--accent-gradient); color: white; }
+        .Product-Btn-Secondary { background: transparent; border: 1px solid var(--glass-border); color: var(--text-main); }
+
+        /* ── FAQ ── */
+        .FAQ-Section { padding: 100px 8%; background: var(--glass); border-top: 1px solid var(--glass-border); }
+        .FAQ-Grid { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+        .FAQ-Item { background: var(--bg); border: 1px solid var(--glass-border); border-radius: 16px; overflow: hidden; }
+        .FAQ-Question {
+            width: 100%; background: transparent; border: none; color: var(--text-main);
+            padding: 24px 28px; text-align: left; display: flex; justify-content: space-between;
+            align-items: center; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+            font-family: 'Inter', sans-serif;
+        }
+        .FAQ-Question i { color: var(--accent); font-size: 0.85rem; transition: transform 0.3s ease; }
+        .FAQ-Question.open i { transform: rotate(180deg); }
+        .FAQ-Answer {
+            max-height: 0; overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.3s ease;
+            padding: 0 28px; color: var(--text-sub); font-size: 0.9rem; line-height: 1.7;
+        }
+        .FAQ-Answer.open { max-height: 220px; padding: 0 28px 24px; }
+
+        /* ── FINAL CTA ── */
+        .Final-CTA { padding: 100px 8%; }
+        .CTA-Box {
+            background: var(--accent-gradient); padding: 80px;
+            border-radius: 40px; text-align: center; color: white;
+        }
+        .CTA-Box h1 { font-size: 3rem; margin-bottom: 20px; }
+        .CTA-Box p { margin-bottom: 40px; opacity: 0.9; font-size: 1.2rem; }
+        .CTA-Box .Signup-btn { background: white; color: var(--accent); padding: 18px 40px; font-size: 1.1rem; box-shadow: none; }
+
+        /* ── FOOTER ── */
+        footer { padding: 80px 8% 40px; border-top: 1px solid var(--glass-border); }
+        .Footer-Content { display: flex; justify-content: space-between; padding-bottom: 60px; border-bottom: 1px solid var(--glass-border); }
+        .Footer-Brand p { color: var(--text-sub); max-width: 250px; margin-top: 10px; }
+        .Footer-Links { display: flex; gap: 80px; }
+        .Link-Group h4 { margin-bottom: 20px; font-size: 0.9rem; }
+        .Link-Group a { display: block; text-decoration: none; color: var(--text-sub); margin-bottom: 12px; font-size: 0.85rem; }
+        .Link-Group a:hover { color: var(--accent); }
+        .Footer-Bottom { padding-top: 30px; text-align: center; color: var(--text-sub); font-size: 0.8rem; }
+
+        /* ── ANIMATIONS ── */
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-up-fade-in  { animation: slideUpFade 0.6s ease forwards; }
+        .slide-up-fade-in1 { animation: slideUpFade 0.6s ease forwards 0.2s; opacity: 0; }
+        .slide-up-fade-in2 { animation: slideUpFade 0.6s ease forwards 0.4s; opacity: 0; }
+        .slide-up-fade-in3 { animation: slideUpFade 0.6s ease forwards 0.6s; opacity: 0; }
+        .reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.7s ease, transform 0.7s ease; }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 968px) {
+            .Hero-section { flex-direction: column; text-align: center; }
+            .Hero-text p { margin: 0 auto 40px; }
+            .Hero-btns { justify-content: center; }
+            .Pillars-Grid { grid-template-columns: 1fr; }
+            .Score-Layout { grid-template-columns: 1fr; }
+            .Products-Grid { grid-template-columns: 1fr; }
+            .Stats-Section { flex-wrap: wrap; gap: 40px; }
+            .Tiers-Track::before { display: none; }
+            .CTA-Box { padding: 50px 30px; }
+            .CTA-Box h1 { font-size: 2rem; }
+            .Footer-Content { flex-direction: column; gap: 40px; }
+            .Footer-Links { gap: 40px; }
+            .Score-Unlocks { grid-template-columns: 1fr; }
+            .Tier-Item { flex-direction: column; }
+        }
+        @media (max-width: 600px) {
+            .Hero-text h1 { font-size: 2.4rem; }
+            .Lab-Header h1 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header class="slide-up-fade-in">
+    <div class="Title-Nav">
+        <div class="Title"><h1>CORE<span>.</span></h1></div>
+        <nav class="desktop-nav">
+            <a href="/index.html">Home</a>
+            <a href="/Manuscript.html">Manuscripts</a>
+            <a href="/Channels.html">Channels</a>
+            <a href="#" class="active">Equity</a>
+            <a href="/WealthLab.html">Wealth Lab</a>
+        </nav>
+    </div>
+    <div class="header-btn">
+        <button id="theme-toggle" class="theme-btn"><i class="fa-solid fa-moon"></i></button>
+        <div id="auth-guest-links" style="display:flex;gap:15px;align-items:center;">
+            <a href="/SignupLogin/Login.html"><button class="Login-btn hide-mobile">Login</button></a>
+            <a href="/SignupLogin/Signup.html"><button class="Signup-btn hide-mobile">Start Creating</button></a>
+        </div>
+        <div class="profile-container" id="profile-container" style="display:none;">
+            <div class="profile-trigger" id="profile-trigger">
+                <span id="header-initials">--</span>
+            </div>
+            <div class="profile-dropdown" id="profile-dropdown">
+                <div style="padding: 12px 15px 10px; border-bottom: 1px solid var(--glass-border); margin-bottom: 6px;">
+                    <div id="dropdown-name" style="font-size:0.88rem;font-weight:800;color:var(--text-main);">Loading...</div>
+                    <div id="dropdown-email" style="font-size:0.75rem;color:var(--text-sub);margin-top:2px;">--</div>
+                </div>
+                <a href="/dashboard/creator.html" class="dropdown-link">
+                    <i class="fa-solid fa-chart-pie"></i> Dashboard
+                </a>
+                <a href="/Manuscript.html" class="dropdown-link">
+                    <i class="fa-solid fa-book-open"></i> Manuscripts
+                </a>
+                <a href="/WealthLab.html" class="dropdown-link">
+                    <i class="fa-solid fa-flask"></i> Wealth Lab
+                </a>
+                <a href="#" class="dropdown-link">
+                    <i class="fa-solid fa-gear"></i> Settings
+                </a>
+                <a href="#" class="dropdown-link logout" id="logout-btn">
+                    <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+                </a>
+            </div>
+        </div>
+        <button class="hamburger" id="menu-open"><i class="fa-solid fa-bars-staggered"></i></button>
+    </div>
+    <div class="mobile-menu" id="mobile-menu">
+        <button class="close-menu" id="menu-close"><i class="fa-solid fa-xmark"></i></button>
+        <nav>
+            <a href="/index.html">Home</a>
+            <a href="/Manuscript.html">Manuscripts</a>
+            <a href="/Channels.html">Channels</a>
+            <a href="#" class="active">Equity</a>
+            <a href="#">Wealth Lab</a>
+            <hr>
+            <a href="/SignupLogin/Signup.html" id="mobile-cta-logout">
+                <button class="Signup-btn">Start Creating</button>
+            </a>
+            <a href="/dashboard/creator.html" id="mobile-cta-login" style="display:none;">
+                <button class="Signup-btn">Go to Dashboard ↗</button>
+            </a>
+        </nav>
+    </div>
+</header>
+
+<main>
+
+    <!-- ── HERO ── -->
+    <section class="Hero-section">
+        <div class="Hero-text">
+            <span class="label slide-up-fade-in1">CREATOR EQUITY</span>
+            <h1 class="slide-up-fade-in1">Stop earning.<br><b>Start owning.</b></h1>
+            <p class="slide-up-fade-in2">Your audience, your catalog, your revenue consistency — these aren't just metrics. On CORE, they become the foundation of real equity that grows, compounds, and outlasts any algorithm.</p>
+            <div class="Hero-btns slide-up-fade-in3">
+                <button class="Signup-btn">Calculate Your Equity Score ↗</button>
+                <button class="Login-btn">Learn How It Works</button>
+            </div>
+        </div>
+        <div class="Hero-visual slide-up-fade-in3" style="z-index: -1000;">
+            <div class="Score-Hero-Card">
+                <div class="Score-Hero-Top">
+                    <span>Creator Equity Score</span>
+                    <span class="Score-Live-Badge">● Updated Today</span>
+                </div>
+                <div class="Score-Circle-Wrap">
+                    <div class="Score-Ring">
+                        <div class="Score-Inner">
+                            <span class="Score-Number">740</span>
+                            <span class="Score-Label">OUT OF 1000</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="Score-Tier">
+                    <span class="Score-Tier-Badge">ESTABLISHED CREATOR</span>
+                </div>
+                <div class="Score-Breakdown">
+                    <div class="Score-Row">
+                        <span class="Score-Row-Label">Revenue Consistency</span>
+                        <div class="Score-Bar"><div class="Score-Bar-Fill" style="width:88%"></div></div>
+                        <span class="Score-Row-Val">88</span>
+                    </div>
+                    <div class="Score-Row">
+                        <span class="Score-Row-Label">IP Catalog Size</span>
+                        <div class="Score-Bar"><div class="Score-Bar-Fill" style="width:72%"></div></div>
+                        <span class="Score-Row-Val">72</span>
+                    </div>
+                    <div class="Score-Row">
+                        <span class="Score-Row-Label">Audience Growth</span>
+                        <div class="Score-Bar"><div class="Score-Bar-Fill" style="width:80%"></div></div>
+                        <span class="Score-Row-Val">80</span>
+                    </div>
+                    <div class="Score-Row">
+                        <span class="Score-Row-Label">Platform Diversity</span>
+                        <div class="Score-Bar"><div class="Score-Bar-Fill" style="width:65%"></div></div>
+                        <span class="Score-Row-Val">65</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── STATS BAR ── -->
+    <section class="Stats-Section">
+        <div class="Stat-Box reveal">
+            <h2>680</h2>
+            <p>Avg Score After 6 Months</p>
+        </div>
+        <div class="Stat-Box reveal">
+            <h2>28k+</h2>
+            <p>Creators Financing Unlocked</p>
+        </div>
+        <div class="Stat-Box reveal">
+            <h2>$4.2B</h2>
+            <p>Total Equity Value Managed</p>
+        </div>
+        <div class="Stat-Box reveal">
+            <h2>3×</h2>
+            <p>Avg Revenue Growth at 12 Months</p>
+        </div>
+    </section>
+
+    <!-- ── WHAT IS CREATOR EQUITY ── -->
+    <section class="Pillars-Section">
+        <div class="Lab-Header reveal">
+            <span class="label">THE THREE PILLARS</span>
+            <h1>What creator equity actually means</h1>
+            <p>Most creators think in income. CORE teaches you to think in assets. Here are the three dimensions of your equity that we track, grow, and finance against.</p>
+        </div>
+        <div class="Pillars-Grid">
+            <div class="Pillar-Card reveal">
+                <div class="Pillar-Icon"><i class="fa-solid fa-coins"></i></div>
+                <h3>Revenue Equity</h3>
+                <p>Your income streams — AdSense, streaming royalties, Patreon subscriptions — valued as recurring assets, not one-time payments. Consistent revenue is equity. We quantify it.</p>
+                <div class="Pillar-Example">
+                    <span>EXAMPLE</span>
+                    <p>A creator earning $8k/month consistently for 12 months holds an estimated $96k–$192k in revenue equity depending on growth trajectory.</p>
+                </div>
+            </div>
+            <div class="Pillar-Card reveal">
+                <div class="Pillar-Icon"><i class="fa-solid fa-scroll"></i></div>
+                <h3>IP Equity</h3>
+                <p>Every manuscript, song, video series, or digital artwork in your catalog is an asset on your balance sheet. The more IP you own, the higher your equity floor — regardless of what algorithms do next.</p>
+                <div class="Pillar-Example">
+                    <span>EXAMPLE</span>
+                    <p>A novelist with 4 published books and 2 in progress holds an estimated IP equity of $180k — available as collateral for financing today.</p>
+                </div>
+            </div>
+            <div class="Pillar-Card reveal">
+                <div class="Pillar-Icon"><i class="fa-solid fa-users"></i></div>
+                <h3>Audience Equity</h3>
+                <p>Your following is a growth multiplier. CORE models your audience engagement, retention, and monetization rate to determine how much your audience amplifies the value of everything else you own.</p>
+                <div class="Pillar-Example">
+                    <span>EXAMPLE</span>
+                    <p>A YouTuber with 800k engaged subscribers has an audience equity multiplier of 2.4× — meaning their IP and revenue assets are worth 2.4× more to potential partners.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── EQUITY SCORE ── -->
+    <section class="Score-Section">
+        <div class="Score-Layout">
+            <div class="Score-Card-Full reveal">
+                <div class="Score-Card-Header">
+                    <div class="Score-Card-Header-Left">
+                        <h3>Amara K. — Equity Profile</h3>
+                        <span>YouTuber · Songwriter · 1.2M Subscribers</span>
+                    </div>
+                    <span class="Score-Live-Badge">● Live</span>
+                </div>
+                <div class="Score-Big">
+                    <div class="Score-Big-Number">820</div>
+                    <div class="Score-Big-Label">CREATOR EQUITY SCORE · OUT OF 1000</div>
+                    <div class="Score-Big-Tier">ENTERPRISE CREATOR</div>
+                </div>
+                <div class="Score-Factors">
+                    <div class="Score-Factor">
+                        <div class="Score-Factor-Icon"><i class="fa-solid fa-chart-line"></i></div>
+                        <div class="Score-Factor-Info">
+                            <label>Revenue Consistency</label>
+                            <div class="Score-Factor-Bar"><div class="Score-Factor-Fill" style="width:92%"></div></div>
+                        </div>
+                        <span class="Score-Factor-Val">92</span>
+                    </div>
+                    <div class="Score-Factor">
+                        <div class="Score-Factor-Icon"><i class="fa-solid fa-book"></i></div>
+                        <div class="Score-Factor-Info">
+                            <label>IP Catalog Size</label>
+                            <div class="Score-Factor-Bar"><div class="Score-Factor-Fill" style="width:78%"></div></div>
+                        </div>
+                        <span class="Score-Factor-Val">78</span>
+                    </div>
+                    <div class="Score-Factor">
+                        <div class="Score-Factor-Icon"><i class="fa-solid fa-users"></i></div>
+                        <div class="Score-Factor-Info">
+                            <label>Audience Growth Rate</label>
+                            <div class="Score-Factor-Bar"><div class="Score-Factor-Fill" style="width:88%"></div></div>
+                        </div>
+                        <span class="Score-Factor-Val">88</span>
+                    </div>
+                    <div class="Score-Factor">
+                        <div class="Score-Factor-Icon"><i class="fa-solid fa-layer-group"></i></div>
+                        <div class="Score-Factor-Info">
+                            <label>Platform Diversification</label>
+                            <div class="Score-Factor-Bar"><div class="Score-Factor-Fill" style="width:82%"></div></div>
+                        </div>
+                        <span class="Score-Factor-Val">82</span>
+                    </div>
+                </div>
+                <div class="Score-Unlocks">
+                    <div class="Score-Unlock-Item"><i class="fa-solid fa-check"></i> Revenue Share Agreements</div>
+                    <div class="Score-Unlock-Item"><i class="fa-solid fa-check"></i> IP Backed Financing</div>
+                    <div class="Score-Unlock-Item"><i class="fa-solid fa-check"></i> Creator Bonds</div>
+                    <div class="Score-Unlock-Item"><i class="fa-solid fa-check"></i> Priority Deal Access</div>
+                    <div class="Score-Unlock-Item"><i class="fa-solid fa-check"></i> Enterprise Capital Line</div>
+                    <div class="Score-Unlock-Item"><i class="fa-solid fa-check"></i> Dedicated Advisor</div>
+                </div>
+            </div>
+
+            <div class="Score-Text reveal">
+                <span class="label">YOUR EQUITY SCORE</span>
+                <h1>One number that captures your entire creative enterprise.</h1>
+                <p>The Creator Equity Score is CORE's proprietary measure of your financial standing as a creator — built from the four factors that actually determine your long-term wealth potential.</p>
+                <div class="Score-Text-Feature">
+                    <div class="Score-Text-Feature-Icon"><i class="fa-solid fa-rotate"></i></div>
+                    <div>
+                        <h4>Updates in Real Time</h4>
+                        <p>Your score recalculates every time new revenue data comes in. Growth is rewarded immediately.</p>
+                    </div>
+                </div>
+                <div class="Score-Text-Feature">
+                    <div class="Score-Text-Feature-Icon"><i class="fa-solid fa-lock-open"></i></div>
+                    <div>
+                        <h4>Score Unlocks Products</h4>
+                        <p>Every tier of your score unlocks new financial products — from basic advances to full enterprise capital lines.</p>
+                    </div>
+                </div>
+                <div class="Score-Text-Feature">
+                    <div class="Score-Text-Feature-Icon"><i class="fa-solid fa-road"></i></div>
+                    <div>
+                        <h4>Comes With a Roadmap</h4>
+                        <p>CORE shows you exactly which actions will raise your score the fastest — so you always know what to do next.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── HOW EQUITY GROWS — TIERS ── -->
+    <section class="Tiers-Section">
+        <div class="Lab-Header reveal">
+            <span class="label">YOUR GROWTH PATH</span>
+            <h1>From Emerging to Enterprise</h1>
+            <p>Your equity score is a living number. As your creative business grows, so does your tier — and the capital products available to you.</p>
+        </div>
+        <div class="Tiers-Track">
+            <div class="Tier-Item reveal">
+                <div class="Tier-Dot">1</div>
+                <div class="Tier-Content">
+                    <div class="Tier-Head">
+                        <h3>Emerging Creator</h3>
+                        <span class="Tier-Score-Range">Score: 0 – 299</span>
+                    </div>
+                    <p>You're building your foundation. CORE tracks your revenue across connected platforms, begins building your IP record, and gives you a baseline equity score with a personalized roadmap to grow it.</p>
+                    <div class="Tier-Perks">
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> Free Revenue Tracking</span>
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> Equity Score Access</span>
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> IP Vault (5 assets)</span>
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> Growth Roadmap</span>
+                    </div>
+                </div>
+            </div>
+            <div class="Tier-Item reveal">
+                <div class="Tier-Dot">2</div>
+                <div class="Tier-Content">
+                    <div class="Tier-Head">
+                        <h3>Rising Creator</h3>
+                        <span class="Tier-Score-Range">Score: 300 – 599</span>
+                    </div>
+                    <p>Your revenue history is established. You now qualify for your first liquidity products — AdSense and royalty advances — and your IP catalog starts generating real valuations that partners can act on.</p>
+                    <div class="Tier-Perks">
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> Royalty Advances</span>
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> AdSense Liquidity</span>
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> IP Vault (25 assets)</span>
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> Earnings Forecasting</span>
+                    </div>
+                </div>
+            </div>
+            <div class="Tier-Item reveal">
+                <div class="Tier-Dot">3</div>
+                <div class="Tier-Content">
+                    <div class="Tier-Head">
+                        <h3>Established Creator</h3>
+                        <span class="Tier-Score-Range">Score: 600 – 799</span>
+                    </div>
+                    <p>Your creative enterprise is real. Revenue Share Agreements and IP-backed financing become available. Buyers and studios can now discover your IP catalog. You're building generational infrastructure.</p>
+                    <div class="Tier-Perks">
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> Revenue Share Deals</span>
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> IP-Backed Financing</span>
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> Unlimited IP Vault</span>
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> Partner Discovery</span>
+                    </div>
+                </div>
+            </div>
+            <div class="Tier-Item reveal">
+                <div class="Tier-Dot">4</div>
+                <div class="Tier-Content">
+                    <div class="Tier-Head">
+                        <h3>Enterprise Creator</h3>
+                        <span class="Tier-Score-Range">Score: 800 – 1000</span>
+                    </div>
+                    <p>You're no longer a creator — you're a creative enterprise. Issue Creator Bonds, access a dedicated capital advisor, and tap an enterprise-grade credit line against your full catalog and revenue history.</p>
+                    <div class="Tier-Perks">
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> Creator Bonds</span>
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> Enterprise Capital Line</span>
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> Dedicated Advisor</span>
+                        <span class="Tier-Perk"><i class="fa-solid fa-check"></i> Priority Deal Access</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── EQUITY PRODUCTS ── -->
+    <section class="Products-Section">
+        <div class="Lab-Header reveal">
+            <span class="label">EQUITY PRODUCTS</span>
+            <h1>Three ways to put your equity to work</h1>
+            <p>Each product is designed for a different stage of your creative career. All require no credit check — just your CORE equity score.</p>
+        </div>
+        <div class="Products-Grid">
+            <div class="Product-Card reveal">
+                <div class="Product-Icon"><i class="fa-solid fa-handshake"></i></div>
+                <h3>Revenue Share Agreements</h3>
+                <p>Sell a defined percentage of your future income for a fixed period in exchange for upfront capital. Keep full ownership of your IP — just share the upside temporarily.</p>
+                <div class="Product-Detail">
+                    <div class="Product-Detail-Val">Up to $100k</div>
+                    <div class="Product-Detail-Lbl">Upfront capital available</div>
+                </div>
+                <ul class="Product-Features">
+                    <li><i class="fa-solid fa-check"></i> No fixed monthly repayments</li>
+                    <li><i class="fa-solid fa-check"></i> Repay as revenue flows in</li>
+                    <li><i class="fa-solid fa-check"></i> Retain full IP ownership</li>
+                    <li><i class="fa-solid fa-check"></i> Requires Rising tier or above</li>
+                </ul>
+                <button class="Product-Btn Product-Btn-Secondary">Learn More</button>
+            </div>
+            <div class="Product-Card featured reveal">
+                <div class="Product-Icon"><i class="fa-solid fa-vault"></i></div>
+                <h3>IP Backed Financing</h3>
+                <p>Use your registered manuscript, music catalog, or video library as collateral to access a capital line. Your creative work becomes your credit score — no bank required.</p>
+                <div class="Product-Detail">
+                    <div class="Product-Detail-Val">Up to 70% LTV</div>
+                    <div class="Product-Detail-Lbl">Loan-to-value on your IP catalog</div>
+                </div>
+                <ul class="Product-Features">
+                    <li><i class="fa-solid fa-check"></i> Based on catalog valuation</li>
+                    <li><i class="fa-solid fa-check"></i> Flexible drawdown schedule</li>
+                    <li><i class="fa-solid fa-check"></i> IP never transferred</li>
+                    <li><i class="fa-solid fa-check"></i> Requires Established tier or above</li>
+                </ul>
+                <button class="Product-Btn Product-Btn-Primary">Get Financed</button>
+            </div>
+            <div class="Product-Card reveal">
+                <div class="Product-Icon"><i class="fa-solid fa-landmark"></i></div>
+                <h3>Creator Bonds</h3>
+                <p>Issue your own creator bond to your most loyal audience and institutional investors. Raise capital directly from the people who believe in your work — on your terms.</p>
+                <div class="Product-Detail">
+                    <div class="Product-Detail-Val">$50k – $2M</div>
+                    <div class="Product-Detail-Lbl">Typical bond issuance range</div>
+                </div>
+                <ul class="Product-Features">
+                    <li><i class="fa-solid fa-check"></i> Set your own terms</li>
+                    <li><i class="fa-solid fa-check"></i> Audience-first fundraising</li>
+                    <li><i class="fa-solid fa-check"></i> Full CORE compliance support</li>
+                    <li><i class="fa-solid fa-check"></i> Requires Enterprise tier</li>
+                </ul>
+                <button class="Product-Btn Product-Btn-Secondary">Learn More</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── FAQ ── -->
+    <section class="FAQ-Section">
+        <div class="Lab-Header reveal">
+            <span class="label">GOT QUESTIONS</span>
+            <h1>Everything about Equity</h1>
+        </div>
+        <div class="FAQ-Grid">
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">Do I give up ownership of my content or IP? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">Never. CORE's equity products are designed to finance against your IP — not acquire it. Revenue Share Agreements involve a temporary percentage of future income only. IP Backed Financing uses your catalog as collateral without transferring ownership. Creator Bonds are debt instruments, not equity sales. You remain the sole owner of everything you create.</div>
+            </div>
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">What is a Creator Bond and how does it work? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">A Creator Bond is a fixed-term debt instrument you issue directly to investors — your audience, fans, or institutional partners — in exchange for upfront capital. You set the interest rate, term length, and repayment structure. CORE handles all compliance, issuance, and repayment processing. Think of it as raising a round from the people who already believe in your work.</div>
+            </div>
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">How is my Creator Equity Score calculated? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">Your score is built from four weighted factors: Revenue Consistency (how stable and growing your income is), IP Catalog Size (the number and value of registered creative assets), Audience Growth Rate (subscriber and follower momentum across platforms), and Platform Diversification (how many independent revenue streams you have). The score updates in real time as new data comes in.</div>
+            </div>
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">How quickly can I access capital once approved? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">Revenue Share Agreements and IP Backed Financing typically fund within 24–48 hours of approval. Creator Bond proceeds depend on the fundraising timeline you set, but CORE's infrastructure means the capital hits your account the moment your round closes — no delays for manual processing.</div>
+            </div>
+            <div class="FAQ-Item reveal">
+                <button class="FAQ-Question">What happens if my revenue drops during a Revenue Share Agreement? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="FAQ-Answer">That's the beauty of revenue-based repayment — if your income drops, your repayment drops proportionally. There are no fixed monthly bills. The agreement runs until the agreed total is repaid, which simply takes longer during slower periods. There are no penalties, no late fees, and no default risk tied to a bad month.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── FINAL CTA ── -->
+    <section class="Final-CTA">
+        <div class="CTA-Box reveal">
+            <h1>Find out what your creative empire is worth.</h1>
+            <p>Calculate your Creator Equity Score free — no credit card, no commitment.</p>
+            <button class="Signup-btn">Calculate Your Score ↗</button>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    <div class="Footer-Content">
+        <div class="Footer-Brand">
+            <h2>CORE<span style="color:var(--accent)">.</span></h2>
+            <p>The OS for the New Creative Economy.</p>
+        </div>
+        <div class="Footer-Links">
+            <div class="Link-Group">
+                <h4>Platform</h4>
+                <a href="#">Manuscripts</a>
+                <a href="#">Channels</a>
+                <a href="#">Equity</a>
+                <a href="#">Pricing</a>
+            </div>
+            <div class="Link-Group">
+                <h4>Company</h4>
+                <a href="#">About</a>
+                <a href="#">Careers</a>
+                <a href="#">Legal</a>
+            </div>
+        </div>
+    </div>
+    <div class="Footer-Bottom">
+        <p>&copy; 2026 CORE TECH. Designed for the ambitious creator.</p>
+    </div>
+</footer>
+
+<script>
+    // Theme toggle
+    const toggle = document.getElementById('theme-toggle');
+    const html = document.documentElement;
+    toggle.addEventListener('click', () => {
+        const isDark = html.getAttribute('data-theme') === 'dark';
+        html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        toggle.innerHTML = isDark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+    });
+
+    // Mobile menu
+    document.getElementById('menu-open').addEventListener('click', () => {
+        document.getElementById('mobile-menu').classList.add('active');
+    });
+    document.getElementById('menu-close').addEventListener('click', () => {
+        document.getElementById('mobile-menu').classList.remove('active');
+    });
+
+    // Scroll reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+    }, { threshold: 0.12 });
+    reveals.forEach(el => observer.observe(el));
+
+    // FAQ accordion
+    document.querySelectorAll('.FAQ-Question').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const answer = btn.nextElementSibling;
+            const isOpen = answer.classList.contains('open');
+            document.querySelectorAll('.FAQ-Answer').forEach(a => a.classList.remove('open'));
+            document.querySelectorAll('.FAQ-Question').forEach(b => b.classList.remove('open'));
+            if (!isOpen) { answer.classList.add('open'); btn.classList.add('open'); }
+        });
+    });
+</script>
+
+<script>
+    const SUPABASE_URL = 'https://jmgstdwpfsyojiukxgbo.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptZ3N0ZHdwZnN5b2ppdWt4Z2JvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NzQ3NjksImV4cCI6MjA5NDI1MDc2OX0.r0UfhaU-piIxdSnE1-dfX_s4JQ-pVvjrXxHdWMVdEa0';
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+async function checkAuth() {
+    try {
+        const { data: { session } } = await _supabase.auth.getSession();
+        
+        if (session) {
+            const user = session.user;
+            
+            // 1. Fetch the actual profile data from your table
+            const { data: profile } = await _supabase
+                .from('profiles')
+                .select('first_name, last_name')
+                .eq('id', user.id)
+                .single();
+
+            // 2. Logic to determine display name and initials
+            // Priority: Profile Name > Email Prefix > Default 'C'
+            const firstName = profile?.first_name || user.email?.split('@')[0] || 'C';
+            const lastName = profile?.last_name || '';
+            
+            // Generate initials (First letter of First Name + First letter of Last Name)
+            const initial1 = firstName.charAt(0);
+            const initial2 = lastName.charAt(0);
+            const finalInitials = (initial1 + initial2).toUpperCase();
+
+            // 3. Update the UI
+            document.body.classList.add('authenticated');
+            
+            const guestLinks = document.getElementById('auth-guest-links');
+            const profileContainer = document.getElementById('profile-container');
+            const mobileCtaLogout = document.getElementById('mobile-cta-logout');
+            const mobileCtaLogin = document.getElementById('mobile-cta-login');
+
+            if (guestLinks) guestLinks.style.display = 'none';
+            if (profileContainer) profileContainer.style.display = 'flex';
+            if (mobileCtaLogout) mobileCtaLogout.style.display = 'none';
+            if (mobileCtaLogin) mobileCtaLogin.style.display = 'block';
+
+            // Inject the data
+            document.getElementById('header-initials').textContent = finalInitials;
+            document.getElementById('dropdown-email').textContent = user.email;
+            document.getElementById('dropdown-name').textContent = lastName ? `${firstName} ${lastName}` : firstName;
+        }
+    } catch (err) {
+        console.warn('Equity auth check failed:', err);
+    }
+}
+
+    document.getElementById('profile-trigger')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('profile-dropdown')?.classList.toggle('active');
+    });
+    document.addEventListener('click', () => {
+        document.getElementById('profile-dropdown')?.classList.remove('active');
+    });
+
+    document.getElementById('logout-btn')?.addEventListener('click', async (e) => {
+        e.preventDefault();
+        await _supabase.auth.signOut();
+        window.location.reload();
+    });
+
+    checkAuth();
+</script>
+
+</body>
+</html>

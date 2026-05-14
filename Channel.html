@@ -6,6 +6,13 @@
     <title>CORE | Channels</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="icon" type="image/svg+xml" href="/Favicon/gemini-svg.svg">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('core-theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;500;800&display=swap');
 
@@ -68,6 +75,178 @@
         .mobile-menu nav { display: flex; flex-direction: column; text-align: center; gap: 30px; }
         .mobile-menu nav a { font-size: 1.5rem; font-weight: 800; color: var(--text-main); text-decoration: none; margin-left: 0; }
         .mobile-menu hr { border: none; border-top: 1px solid var(--glass-border); width: 50px; margin: 10px auto; }
+
+
+/* Profile Trigger */
+.profile-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.profile-trigger {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--accent-gradient);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: 2px solid var(--glass-border);
+    transition: transform 0.2s ease;
+}
+
+.profile-trigger:hover {
+    transform: scale(1.05);
+}
+
+.profile-trigger i {
+    color: white;
+    font-size: 1.1rem;
+}
+
+/* Dropdown Menu */
+.profile-dropdown {
+    position: absolute;
+    top: calc(100% + 15px);
+    right: 0;
+    width: 200px;
+    background: var(--input-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+}
+
+.profile-dropdown.active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.dropdown-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    color: var(--text-sub);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    border-radius: 10px;
+    transition: 0.2s ease;
+}
+
+.dropdown-link:hover {
+    background: var(--glass);
+    color: var(--text-main);
+}
+
+.dropdown-link i {
+    font-size: 1rem;
+    width: 20px;
+    text-align: center;
+}
+
+.dropdown-link.logout {
+    color: #ef4444;
+    margin-top: 5px;
+    border-top: 1px solid var(--glass-border);
+    border-radius: 0 0 10px 10px;
+}
+
+.dropdown-link.logout:hover {
+    background: rgba(239, 68, 68, 0.1);
+}
+
+/* ── UI TWEAK FOR LOGGED IN ── */
+.authenticated .Login-btn, 
+.authenticated .Signup-btn:not(.keep-cta) {
+    display: none;
+}
+
+/* Hide guest links and show profile trigger when authenticated */
+.authenticated #auth-guest-links {
+    display: none !important;
+}
+.authenticated #profile-container {
+    display: flex !important;
+}
+
+
+/* --- Mobile Overlay Styles --- */
+.mobile-menu {
+    position: fixed;
+    top: 0;
+    right: -100%; /* Hidden by default */
+    width: 100%;
+    height: 100vh;
+    background: var(--bg);
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.mobile-menu.active { right: 0; }
+
+.close-menu {
+    position: absolute;
+    top: 30px;
+    right: 5%;
+    background: none;
+    border: none;
+    color: var(--text-main);
+    font-size: 2rem;
+}
+
+.mobile-menu nav {
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+    gap: 30px;
+}
+
+.mobile-menu nav a {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text-main);
+    text-decoration: none;
+}
+
+.mobile-menu hr {
+    border: none;
+    border-top: 1px solid var(--glass-border);
+    width: 50px;
+    margin: 10px auto;
+}
+
+.active{
+    color: var(--accent) !important;
+}
+
+/* --- Responsive Media Queries --- */
+@media (max-width: 968px) {
+    .desktop-nav, .hide-mobile {
+        display: none;
+    }
+
+    .hamburger {
+        display: block;
+    }
+
+    header {
+        padding: 20px 5%;
+    }
+}
 
         @media (max-width: 968px) {
             .desktop-nav, .hide-mobile { display: none; }
@@ -376,36 +555,88 @@
 <body>
 
 <!-- ── HEADER ── -->
-<header class="slide-up-fade-in">
+
+<header class="slide-up-fade-in" id="main-header">
     <div class="Title-Nav">
         <div class="Title"><h1>CORE<span>.</span></h1></div>
         <nav class="desktop-nav">
             <a href="/index.html">Home</a>
             <a href="/Manuscript.html">Manuscripts</a>
             <a href="/Channel.html" class="active">Channels</a>
-            <a href="#">Equity</a>
-            <a href="#">Wealth Lab</a>
+            <a href="/Equity.html">Equity</a>
+            <a href="/WealthLab.html">Wealth Lab</a>
         </nav>
     </div>
-    <div class="header-btn">
-        <button id="theme-toggle" class="theme-btn"><i class="fa-solid fa-moon"></i></button>
-        <a href="/SignupLogin/Login.html"><button class="Login-btn hide-mobile">Login</button></a>
-        <a href="/SignupLogin/Signup.html"><button class="Signup-btn hide-mobile">Start Creating</button></a>
-        <button class="hamburger" id="menu-open"><i class="fa-solid fa-bars-staggered"></i></button>
+
+    <div class="header-btn" id="header-btn">
+        <button id="theme-toggle" class="theme-btn">
+            <i class="fa-solid fa-moon"></i>
+        </button>
+
+        <!-- LOGGED OUT STATE -->
+        <div id="auth-guest-links" style="display: flex; gap: 15px; align-items: center;">
+            <a href="/SignupLogin/Login.html" id="login-link">
+                <button class="Login-btn hide-mobile">Login</button>
+            </a>
+            <a href="/SignupLogin/Signup.html" id="signup-link">
+                <button class="Signup-btn hide-mobile">Start Creating</button>
+            </a>
+        </div>
+
+        <!-- LOGGED IN STATE -->
+        <div class="profile-container" id="profile-container" style="display:none;">
+            <div class="profile-trigger" id="profile-trigger">
+                <!-- Initial is injected here -->
+                <span id="header-initials">--</span>
+            </div>
+            <div class="profile-dropdown" id="profile-dropdown">
+                <div style="padding: 12px 15px 10px; border-bottom: 1px solid var(--glass-border); margin-bottom: 6px;">
+                    <div id="dropdown-name" style="font-size:0.88rem;font-weight:800;color:var(--text-main);">Loading...</div>
+                    <div id="dropdown-email" style="font-size:0.75rem;color:var(--text-sub);margin-top:2px;">--</div>
+                </div>
+                <a href="/dashboard/creator.html" class="dropdown-link">
+                    <i class="fa-solid fa-chart-pie"></i> Dashboard
+                </a>
+                <a href="/Manuscript.html" class="dropdown-link">
+                    <i class="fa-solid fa-book-open"></i> Manuscripts
+                </a>
+                <a href="/WealthLab.html" class="dropdown-link">
+                    <i class="fa-solid fa-flask"></i> Wealth Lab
+                </a>
+                <a href="#" class="dropdown-link">
+                    <i class="fa-solid fa-gear"></i> Settings
+                </a>
+                <a href="#" class="dropdown-link logout" id="logout-btn">
+                    <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+                </a>
+            </div>
+        </div>
+
+        <button class="hamburger" id="menu-open">
+            <i class="fa-solid fa-bars-staggered"></i>
+        </button>
     </div>
+
+    <!-- Mobile Overlay -->
     <div class="mobile-menu" id="mobile-menu">
         <button class="close-menu" id="menu-close"><i class="fa-solid fa-xmark"></i></button>
         <nav>
             <a href="/index.html">Home</a>
             <a href="/Manuscript.html">Manuscripts</a>
-            <a href="#" class="active">Channels</a>
-            <a href="#">Equity</a>
-            <a href="#">Wealth Lab</a>
+            <a href="/Channels.html">Channels</a>
+            <a href="/Equity.html">Equity</a>
+            <a href="/WealthLab.html">Wealth Lab</a>
             <hr>
-            <button class="Signup-btn">Start Creating</button>
+            <a href="/SignupLogin/Signup.html" id="mobile-cta-logout">
+                <button class="Signup-btn">Start Creating</button>
+            </a>
+            <a href="/dashboard/creator.html" id="mobile-cta-login" style="display:none;">
+                <button class="Signup-btn">Go to Dashboard ↗</button>
+            </a>
         </nav>
     </div>
 </header>
+
 
 <main>
 
@@ -420,7 +651,7 @@
                 <button class="Login-btn">View Demo</button>
             </div>
         </div>
-        <div class="Hero-image slide-up-fade-in3">
+        <div class="Hero-image slide-up-fade-in3" style="z-index: -1;">
             <!-- Hero Dashboard Mockup -->
             <div class="Hero-Dashboard">
                 <div class="Dash-Topbar">
@@ -816,5 +1047,93 @@
     });
 </script>
 
+
+<script>
+    // Authenticated header (initial avatar + dropdown)
+
+    (function initHeaderAuth(){
+        const { createClient } = window.supabase || {};
+        // If supabase-js isn't available, skip.
+        if (!createClient) return;
+
+        const SUPABASE_URL = 'https://jmgstdwpfsyojiukxgbo.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptZ3N0ZHdwZnN5b2ppdWt4Z2JvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NzQ3NjksImV4cCI6MjA5NDI1MDc2OX0.r0UfhaU-piIxdSnE1-dfX_s4JQ-pVvjrXxHdWMVdEa0';
+        const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const initialsEl = document.getElementById('header-initials');
+        const dropdownNameEl = document.getElementById('dropdown-name');
+        const dropdownEmailEl = document.getElementById('dropdown-email');
+        const profileContainer = document.getElementById('profile-container');
+        const guestLinks = document.getElementById('auth-guest-links');
+
+        function getInitials(first, last) {
+            const f = (first || '')[0] || '';
+            const l = (last || '')[0] || '';
+            return (f + l).toUpperCase() || '??';
+        }
+
+        async function loadAuth(){
+            try {
+                const { data } = await supabase.auth.getSession();
+                const session = data?.session;
+                if (!session?.user) return;
+
+                const user = session.user;
+
+                // Load profile (optional)
+                let firstName = user.email?.split('@')[0] || 'Creator';
+                let lastName = '';
+                let fullName = firstName;
+
+                try {
+                    const { data: profile } = await supabase
+                        .from('profiles')
+                        .select('first_name,last_name')
+                        .eq('id', user.id)
+                        .single();
+
+                    if (profile) {
+                        firstName = profile.first_name || firstName;
+                        lastName = profile.last_name || '';
+                        fullName = [firstName, lastName].filter(Boolean).join(' ') || fullName;
+                    }
+                } catch (e) {
+                    // ignore profile fetch issues
+                }
+
+                const initials = (firstName || '')[0]?.toUpperCase() || 'C';
+                if (initialsEl) initialsEl.textContent = initials;
+                if (dropdownNameEl) dropdownNameEl.textContent = fullName;
+                if (dropdownEmailEl) dropdownEmailEl.textContent = user.email || '--';
+
+                document.body.classList.add('authenticated');
+                if (guestLinks) guestLinks.style.display = 'none';
+                if (profileContainer) profileContainer.style.display = 'flex';
+
+                // Ensure dropdown initials fallback if something goes wrong
+                if (initialsEl && !initialsEl.textContent) initialsEl.textContent = initials;
+            } catch (err) {
+                console.warn('Auth header init failed:', err);
+            }
+        }
+
+        document.getElementById('profile-trigger')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('profile-dropdown')?.classList.toggle('active');
+        });
+
+        document.getElementById('profile-dropdown')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+
+        document.addEventListener('click', () => {
+            document.getElementById('profile-dropdown')?.classList.remove('active');
+        });
+
+        loadAuth();
+    })();
+</script>
+
 </body>
 </html>
+

@@ -6,15 +6,67 @@
     <title>CORE | Join the Economy</title>
     <link rel="stylesheet" href="SignLog.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
- <link rel="icon" type="image/svg+xml" href="/Favicon/gemini-svg.svg">
+    <link rel="icon" type="image/svg+xml" href="/Favicon/gemini-svg.svg">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        /* Modern Feedback UI */
+        #success-state {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .success-icon {
+            font-size: 4rem;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1.5rem;
+            filter: drop-shadow(0 0 10px rgba(99, 102, 241, 0.3));
+        }
 
+        /* Toast Styles */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 24px;
+            border-radius: 16px;
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 9999;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            animation: slideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .toast-error i { color: #f87171; }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(100px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        .shake { animation: shake 0.4s ease; }
+    </style>
 </head>
 <body>
     
 <main class="Auth-Container">
     <div class="Auth-Box slide-up-fade-in">
-        <form action="submit" class="Auth-Form">
-             <button class="Previous"> <a href="/index.html">⬅</a>  </button>
+        
+        <!-- SIGNUP FORM -->
+        <form id="signup-form" class="Auth-Form">
+            <button type="button" class="Previous"> <a href="/index.html">⬅</a> </button>
             <div class="Form-Header">
                 <h2>CORE<span>.</span></h2>
                 <p>Start building your creator empire.</p>
@@ -25,7 +77,6 @@
                     <label for="fname">First Name</label>
                     <input type="text" id="fname" placeholder="Alex" required>
                 </div>
-                
                 <div class="Input-Wrapper">
                     <label for="lname">Last Name</label>
                     <input type="text" id="lname" placeholder="Rivers" required>
@@ -39,7 +90,7 @@
 
             <div class="Input-Wrapper">
                 <label for="Number">Phone Number</label>
-                <input type="number" id="Number" placeholder="+1 (555) 000-0000">
+                <input type="tel" id="Number" placeholder="+1 (555) 000-0000">
             </div>
 
             <div class="Input-Wrapper">
@@ -47,16 +98,123 @@
                 <input type="password" id="Password" placeholder="••••••••" required>
             </div>
 
-            <button type="submit" class="Submit-Btn">
+            <button type="submit" class="Submit-Btn" id="submit-btn">
                 Create Account <span>↗</span>
             </button>
 
             <p class="Auth-Footer">
-                Already have an account? <a href="#">Login</a>
+                Already have an account? <a href="login.html">Login</a>
             </p>
         </form>
+
+        <!-- SUCCESS MESSAGE -->
+        <div id="success-state">
+            <div class="success-icon"><i class="fas fa-paper-plane"></i></div>
+            <div class="Form-Header">
+                <h2>Verify your IP<span>.</span></h2>
+                <p>We've sent a verification link to your email. Please activate your account to begin scaling your manuscripts.</p>
+            </div>
+            <button onclick="window.location.href='/index.html'" class="Submit-Btn" style="margin-top: 2rem;">Return Home</button>
+        </div>
+
     </div>
 </main>
+
+<script>
+    const SUPABASE_URL = 'https://jmgstdwpfsyojiukxgbo.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptZ3N0ZHdwZnN5b2ppdWt4Z2JvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NzQ3NjksImV4cCI6MjA5NDI1MDc2OX0.r0UfhaU-piIxdSnE1-dfX_s4JQ-pVvjrXxHdWMVdEa0';
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const signupForm = document.getElementById('signup-form');
+    const successState = document.getElementById('success-state');
+    const submitBtn = document.getElementById('submit-btn');
+
+    // Toast Notification System
+    function showToast(message) {
+        const toast = document.createElement('div');
+        toast.className = 'toast toast-error';
+        toast.innerHTML = `<i class="fas fa-circle-exclamation"></i> <span>${message}</span>`;
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(-20px)';
+            setTimeout(() => toast.remove(), 500);
+        }, 4000);
+    }
+
+    const ADMIN_EMAILS = ['admin@core.com', 'mainadmin@core.com', 'oshunlaluseth@gmail.com']; // admin emails that should get admin role
+
+    signupForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerText = "Building Empire...";
+        submitBtn.disabled = true;
+
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('Password').value;
+        const firstName = document.getElementById('fname').value;
+        const lastName = document.getElementById('lname').value;
+        const phone = document.getElementById('Number').value;
+
+        // Determine role based on email
+        const isAdmin = ADMIN_EMAILS.includes(email.toLowerCase());
+        const userRole = isAdmin ? 'main_admin' : 'creator';
+
+        try {
+            const { data, error: authError } = await _supabase.auth.signUp({
+                email,
+                password,
+                options: {
+                    data: {
+                        role: userRole, // Store role in user metadata
+                        first_name: firstName,
+                        last_name: lastName
+                    }
+                }
+            });
+
+            if (authError) throw authError;
+
+            if (data.user) {
+                console.log('Created auth user:', data.user.id, 'with role:', userRole);
+                const { error: profileError } = await _supabase
+                    .from('profiles')
+                    .insert([{ 
+                        id: data.user.id, 
+                        first_name: firstName, 
+                        last_name: lastName, 
+                        phone_number: phone,
+                        role: userRole // Also store in profile for backup
+                    }]);
+
+                if (profileError) {
+                    console.error('Profile insert error:', profileError);
+                    throw profileError;
+                }
+
+                console.log('Profile created successfully with role:', userRole);
+                signupForm.style.display = 'none';
+                successState.style.display = 'block';
+            }
+
+        } catch (error) {
+            signupForm.classList.add('shake');
+            showToast(error.message);
+            
+            setTimeout(() => signupForm.classList.remove('shake'), 500);
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+        }
+    });
+
+    async function checkUser() {
+        const { data } = await _supabase.auth.getSession();
+        if (data.session) window.location.href = "/dashboard.html";
+    }
+    checkUser();
+</script>
 
 </body>
 </html>
