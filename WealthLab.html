@@ -530,7 +530,7 @@
                     <div id="dropdown-name" style="font-size:0.88rem;font-weight:800;color:var(--text-main);">Loading...</div>
                     <div id="dropdown-email" style="font-size:0.75rem;color:var(--text-sub);margin-top:2px;">--</div>
                 </div>
-                <a href="/dashboard/creator.html" class="dropdown-link">
+                <a href="/dashboard/creator.html" class="dropdown-link dashboard-link">
                     <i class="fa-solid fa-chart-pie"></i> Dashboard
                 </a>
                 <a href="/Manuscript.html" class="dropdown-link">
@@ -1121,6 +1121,35 @@
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptZ3N0ZHdwZnN5b2ppdWt4Z2JvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NzQ3NjksImV4cCI6MjA5NDI1MDc2OX0.r0UfhaU-piIxdSnE1-dfX_s4JQ-pVvjrXxHdWMVdEa0';
     const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+function normalizeRole(raw) {
+    if (!raw) return null;
+    const value = raw.toString().trim().toLowerCase();
+    if (value === 'admin' || value === 'main_admin') return value;
+    return null;
+}
+
+function getDashboardTarget(role) {
+    return ['admin', 'main_admin'].includes(role) ? '/Admin/admin.html' : '/Dashboard/creator.html';
+}
+
+function updateDashboardLinks(role) {
+    const target = getDashboardTarget(role);
+    document.querySelectorAll('.dashboard-link').forEach(el => el.href = target);
+    const mobileCtaLogin = document.getElementById('mobile-cta-login');
+    if (mobileCtaLogin) mobileCtaLogin.href = target;
+}
+
+async function resolveRole(user, profile) {
+    const metadataRole = normalizeRole(user?.user_metadata?.role || user?.app_metadata?.role);
+    if (metadataRole) return metadataRole;
+    const profileRole = normalizeRole(profile?.role);
+    if (profileRole) return profileRole;
+    if (user?.email && ['admin@core.com', 'mainadmin@core.com', 'oshunlaluseth@gmail.com'].includes(user.email.toLowerCase())) {
+        return 'main_admin';
+    }
+    return null;
+}
+
 async function checkAuth() {
     try {
         const { data: { session } } = await _supabase.auth.getSession();
@@ -1131,9 +1160,9 @@ async function checkAuth() {
             // 1. Fetch the actual profile data from your table
             const { data: profile } = await _supabase
                 .from('profiles')
-                .select('first_name, last_name')
+                .select('first_name, last_name, role')
                 .eq('id', user.id)
-                .single();
+                .maybeSingle();
 
             // 2. Logic to determine display name and initials
             // Priority: Profile Name > Email Prefix > Default 'C'
@@ -1156,12 +1185,18 @@ async function checkAuth() {
             if (guestLinks) guestLinks.style.display = 'none';
             if (profileContainer) profileContainer.style.display = 'flex';
             if (mobileCtaLogout) mobileCtaLogout.style.display = 'none';
-            if (mobileCtaLogin) mobileCtaLogin.style.display = 'block';
+            if (mobileCtaLogin) {
+                mobileCtaLogin.style.display = 'block';
+                mobileCtaLogin.href = getDashboardTarget(await resolveRole(user, profile));
+            }
 
             // Inject the data
             document.getElementById('header-initials').textContent = finalInitials;
             document.getElementById('dropdown-email').textContent = user.email;
             document.getElementById('dropdown-name').textContent = lastName ? `${firstName} ${lastName}` : firstName;
+
+            const role = await resolveRole(user, profile);
+            updateDashboardLinks(role);
         }
     } catch (err) {
         console.warn('Equity auth check failed:', err);

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CORE | USER MANUSCRIPT</title>
+    <!-- FontAwesome & Google Fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="shortcut icon" href="/Favicon/gemini-svg.svg" type="image/x-icon">
+    
+    <style>
+        :root {
+            --electric-indigo: #6366f1;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #ffffff;
+            --text-dim: #94a3b8;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: #0f172a;
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(12px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .modal-content.glass {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            width: 90%;
+            max-width: 450px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Onboarding Slides */
+        .slide { display: none; animation: fadeIn 0.5s ease; }
+        .slide.active { display: block; }
+        .slide img { width: 100%; border-radius: 16px; margin-bottom: 1.5rem; border: 1px solid var(--glass-border); }
+        .slide h3 { font-size: 1.5rem; margin-bottom: 1rem; color: var(--electric-indigo); }
+        .slide p { color: var(--text-dim); line-height: 1.6; }
+
+        /* Table & Section Styling */
+        .manuscript-section { padding: 4rem 2rem; max-width: 1200px; margin: 0 auto; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        
+        .table-container.glass {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            overflow-x: auto;
+            backdrop-filter: blur(4px);
+        }
+
+        table { width: 100%; border-collapse: collapse; min-width: 700px; }
+        th { background: rgba(99, 102, 241, 0.1); color: var(--electric-indigo); padding: 1.2rem; text-align: left; font-size: 0.85rem; text-transform: uppercase; }
+        td { padding: 1.2rem; border-bottom: 1px solid var(--glass-border); color: var(--text-dim); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+        /* Buttons */
+        .btn-primary {
+            background: var(--electric-indigo);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3); }
+        
+        .skip-text { display: block; margin-top: 1.2rem; color: var(--text-dim); cursor: pointer; font-size: 0.9rem; transition: 0.3s; }
+        .skip-text:hover { color: white; }
+
+        /* Form Styling */
+        #manuscript-form { display: flex; flex-direction: column; gap: 1.2rem; margin-top: 1.5rem; }
+        #manuscript-form input, #manuscript-form select {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            padding: 1rem;
+            border-radius: 10px;
+            color: white;
+            outline: none;
+        }
+        .form-buttons { display: flex; gap: 1rem; margin-top: 1rem; }
+        .btn-secondary { background: transparent; border: 1px solid var(--glass-border); color: white; padding: 0.8rem 1.5rem; border-radius: 12px; cursor: pointer; flex: 1; }
+
+        .status-badge { background: rgba(16, 185, 129, 0.1); color: #10b981; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; border: 1px solid rgba(16, 185, 129, 0.2); }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <!-- Onboarding Modal -->
+    <div id="onboarding-modal" class="modal-overlay">
+        <div class="modal-content glass">
+            <div class="slides-container">
+                <div class="slide active">
+                    <img src="https://images.unsplash.com/photo-1455390582262-044cdead277a?q=80&w=400" alt="Writing">
+                    <h3>Welcome, Wordsmith</h3>
+                    <p>Turn your imagination into a career. Start your novel journey today and connect with global readers.</p>
+                </div>
+                <div class="slide">
+                    <img src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=400" alt="Equity">
+                    <h3>Earn While You Write</h3>
+                    <p>Our unique equity system ensures you get paid for your talent. Your stories are valuable assets.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="next-slide" class="btn-primary">Next</button>
+                <span id="skip-onboarding" class="skip-text">Skip Tutorial</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <section class="manuscript-section">
+        <div class="section-header">
+            <h1>My Manuscripts</h1>
+            <button id="add-manuscript-btn" class="btn-primary">
+                <i class="fa-solid fa-plus"></i> Add New Link
+            </button>
+        </div>
+
+        <div class="table-container glass">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Genre</th>
+                        <th>Link</th>
+                        <th>Status</th>
+                        <th>Equity</th>
+                    </tr>
+                </thead>
+                <tbody id="manuscript-body">
+                    <tr class="empty-state">
+                        <td colspan="5" style="text-align: center; padding: 3rem;">Loading your works...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Add Link Modal -->
+    <div id="add-modal" class="modal-overlay">
+        <div class="modal-content glass">
+            <h3>Link Your Work</h3>
+            <form id="manuscript-form">
+                <input type="text" id="work-title" placeholder="Novel Title" required>
+                <select id="work-genre">
+                    <option value="Fantasy">Fantasy</option>
+                    <option value="Romance">Romance</option>
+                    <option value="Sci-Fi">Sci-Fi</option>
+                    <option value="Drama">Drama</option>
+                    <option value="Other">Other</option>
+                </select>
+                <input type="url" id="work-link" placeholder="https://wattpad.com/your-story" required>
+                <div class="form-buttons">
+                    <button type="submit" class="btn-primary" id="save-btn">Save Link</button>
+                    <button type="button" id="close-add-modal" class="btn-secondary">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Supabase
+        const SUPABASE_URL = 'https://jmgstdwpfsyojiukxgbo.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptZ3N0ZHdwZnN5b2ppdWt4Z2JvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NzQ3NjksImV4cCI6MjA5NDI1MDc2OX0.r0UfhaU-piIxdSnE1-dfX_s4JQ-pVvjrXxHdWMVdEa0';
+        const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const onboardingModal = document.getElementById('onboarding-modal');
+            const addModal = document.getElementById('add-modal');
+            const slides = document.querySelectorAll('.slide');
+            const nextBtn = document.getElementById('next-slide');
+            const skipBtn = document.getElementById('skip-onboarding');
+            
+            let currentSlide = 0;
+
+            // 1. Onboarding Logic
+            if (!localStorage.getItem('hasSeenOnboarding')) {
+                onboardingModal.style.display = 'flex';
+            }
+
+            nextBtn.addEventListener('click', () => {
+                slides[currentSlide].classList.remove('active');
+                currentSlide++;
+                if (currentSlide < slides.length) {
+                    slides[currentSlide].classList.add('active');
+                    if (currentSlide === slides.length - 1) nextBtn.textContent = "Start Writing";
+                } else {
+                    closeOnboarding();
+                }
+            });
+
+            skipBtn.addEventListener('click', closeOnboarding);
+
+            function closeOnboarding() {
+                onboardingModal.style.display = 'none';
+                localStorage.setItem('hasSeenOnboarding', 'true');
+            }
+
+            // 2. Add New Link Logic
+            document.getElementById('add-manuscript-btn').addEventListener('click', () => addModal.style.display = 'flex');
+            document.getElementById('close-add-modal').addEventListener('click', () => addModal.style.display = 'none');
+
+            document.getElementById('manuscript-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('save-btn');
+                btn.textContent = "Saving...";
+                
+                const { data: { session } } = await _supabase.auth.getSession();
+                if (!session) return alert("Please log in first");
+
+                const entry = {
+                    user_id: session.user.id,
+                    title: document.getElementById('work-title').value,
+                    genre: document.getElementById('work-genre').value,
+                    url: document.getElementById('work-link').value
+                };
+
+                const { error } = await _supabase.from('manuscripts').insert([entry]);
+
+                if (error) {
+                    alert("Error saving: " + error.message);
+                } else {
+                    addModal.style.display = 'none';
+                    document.getElementById('manuscript-form').reset();
+                    loadManuscripts();
+                }
+                btn.textContent = "Save Link";
+            });
+
+            // 3. Load Data
+            loadManuscripts();
+        });
+
+        async function loadManuscripts() {
+            const tbody = document.getElementById('manuscript-body');
+            const { data: { session } } = await _supabase.auth.getSession();
+            
+            if (!session) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">Please login to view your work.</td></tr>';
+                return;
+            }
+
+            const { data, error } = await _supabase
+                .from('manuscripts')
+                .select('*')
+                .eq('user_id', session.user.id);
+
+            if (data && data.length > 0) {
+                tbody.innerHTML = data.map(item => `
+                    <tr>
+                        <td><strong style="color:white">${item.title}</strong></td>
+                        <td>${item.genre}</td>
+                        <td><a href="${item.url}" target="_blank" style="color:var(--electric-indigo)">View Work <i class="fa-solid fa-external-link" style="font-size:10px"></i></a></td>
+                        <td><span class="status-badge">Active</span></td>
+                        <td>10%</td> 
+                    </tr>
+                `).join('');
+            } else {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:3rem;">No manuscripts linked. Click "Add New" to begin!</td></tr>';
+            }
+        }
+    </script>
+</body>
+</html>

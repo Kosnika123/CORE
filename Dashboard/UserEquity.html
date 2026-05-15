@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CORE | Equity Portfolio</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Chart.js for the portfolio breakdown -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --electric-indigo: #6366f1;
+            --sidebar-width: 280px;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #ffffff;
+            --text-dim: #94a3b8;
+            --bg-dark: #0b0f1a;
+            --card-dark: #111827;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ── SIDEBAR (Same as Dashboard) ── */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: #080c14;
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+        }
+
+        .sidebar-logo { padding: 2.5rem 2rem; display: flex; align-items: center; }
+        .sidebar-logo h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: 2px; margin: 0; }
+        .sidebar-logo span { color: var(--electric-indigo); }
+
+        .sidebar-nav { flex-grow: 1; padding: 0 1rem; overflow-y: auto; }
+        .nav-section-label { padding: 1.5rem 1rem 0.5rem; font-size: 0.7rem; text-transform: uppercase; color: var(--text-dim); font-weight: 700; }
+        
+        .nav-item {
+            display: flex; align-items: center; gap: 12px; padding: 0.85rem 1rem;
+            text-decoration: none; color: var(--text-dim); border-radius: 12px; transition: 0.3s;
+            margin-bottom: 2px; font-size: 0.95rem;
+        }
+        .nav-item:hover, .nav-item.active { background: var(--glass-bg); color: white; }
+        .nav-item.active { background: rgba(99, 102, 241, 0.1); color: var(--electric-indigo); font-weight: 600; }
+
+        /* ── MAIN CONTENT ── */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex-grow: 1;
+            padding: 2rem 3rem;
+            width: calc(100% - var(--sidebar-width));
+        }
+
+        /* Hero Portfolio Section */
+        .equity-hero {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .valuation-card {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .net-worth-label { color: var(--text-dim); font-size: 0.9rem; letter-spacing: 1px; }
+        .net-worth-amount { font-size: 3.5rem; font-weight: 800; margin: 10px 0; letter-spacing: -1px; }
+        .growth-badge {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            width: fit-content;
+            font-weight: 600;
+        }
+
+        /* Asset Table */
+        .asset-list-container {
+            background: var(--card-dark);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            padding: 1.5rem;
+            color: var(--text-dim);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        td {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--glass-border);
+            font-size: 0.95rem;
+        }
+
+        .asset-name { font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        .ticker { 
+            font-size: 0.65rem; 
+            background: var(--glass-bg); 
+            padding: 2px 6px; 
+            border-radius: 4px; 
+            color: var(--electric-indigo);
+        }
+
+        .trend-up { color: var(--success); }
+        .trend-down { color: var(--danger); }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1100px) {
+            .equity-hero { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 70px; }
+            .sidebar-user-info, .nav-section-label, .sidebar-logo h1, .nav-item span, .badge { display: none; }
+            .main-content { margin-left: 70px; width: calc(100% - 70px); padding: 1.5rem; }
+            .net-worth-amount { font-size: 2.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <h1>CORE<span>.</span></h1>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">Main</div>
+            <a class="nav-item" href="/Dashboard/creator.html"><i class="fa-solid fa-chart-pie"></i> <span>Dashboard</span></a>
+            <a class="nav-item" href="/Dashboard/UserManuscript.html"><i class="fa-solid fa-book-open"></i> <span>Manuscripts</span></a>
+            <a class="nav-item" href="/Dashboard/UserChannels.html"><i class="fa-solid fa-broadcast-tower"></i> <span>Channels</span></a>
+            <a class="nav-item active" href="/Dashboard/UserEquity.html"><i class="fa-solid fa-arrow-trend-up"></i> <span>Equity</span></a>
+
+            <div class="nav-section-label">Finance</div>
+            <a class="nav-item" href="#"><i class="fa-solid fa-money-bill-transfer"></i> <span>Payouts</span></a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header style="margin-bottom: 2rem;">
+            <h2 style="margin: 0; font-size: 1.8rem;">Equity Portfolio</h2>
+            <p style="color: var(--text-dim); margin: 5px 0 0 0;">Manage your intellectual property and digital stakes.</p>
+        </header>
+
+        <div class="equity-hero">
+            <!-- Portfolio Value -->
+            <div class="valuation-card">
+                <span class="net-worth-label">ESTIMATED NET EQUITY</span>
+                <div class="net-worth-amount" id="total-equity">$0.00</div>
+                <div class="growth-badge">
+                    <i class="fa-solid fa-arrow-up"></i> 12.4% vs last month
+                </div>
+            </div>
+
+            <!-- Distribution Chart -->
+            <div class="valuation-card" style="padding: 1.5rem;">
+                <span class="net-worth-label" style="margin-bottom: 1rem; display: block;">ASSET ALLOCATION</span>
+                <canvas id="equityChart" style="max-height: 180px;"></canvas>
+            </div>
+        </div>
+
+        <div class="asset-list-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Asset Name</th>
+                        <th>Type</th>
+                        <th>Equity Stake</th>
+                        <th>Market Value</th>
+                        <th>24h Change</th>
+                    </tr>
+                </thead>
+                <tbody id="asset-table-body">
+                    <!-- Static placeholders - Will be dynamic later -->
+                    <tr>
+                        <td>
+                            <div class="asset-name">
+                                <span class="ticker">MSPT</span> Caspian Vane Series
+                            </div>
+                        </td>
+                        <td style="color: var(--text-dim);">Intellectual Property</td>
+                        <td>100%</td>
+                        <td style="font-weight: 600;">$85,200.00</td>
+                        <td class="trend-up">+2.4%</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="asset-name">
+                                <span class="ticker">CHNL</span> K-TECH YouTube
+                            </div>
+                        </td>
+                        <td style="color: var(--text-dim);">Digital Channel</td>
+                        <td>85%</td>
+                        <td style="font-weight: 600;">$12,400.00</td>
+                        <td class="trend-up">+0.8%</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="asset-name">
+                                <span class="ticker">SCRP</span> Shadow Protocol
+                            </div>
+                        </td>
+                        <td style="color: var(--text-dim);">Drama Script</td>
+                        <td>50%</td>
+                        <td style="font-weight: 600;">$4,500.00</td>
+                        <td class="trend-down">-1.2%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script>
+        // 1. Initialize Chart
+        const ctx = document.getElementById('equityChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Manuscripts', 'Channels', 'Liquid'],
+                datasets: [{
+                    data: [85, 12, 3],
+                    backgroundColor: ['#6366f1', '#10b981', '#f59e0b'],
+                    borderWidth: 0,
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { color: '#94a3b8', font: { family: 'Inter', size: 12 }, usePointStyle: true }
+                    }
+                },
+                cutout: '70%'
+            }
+        });
+
+        // 2. Simple Counter Animation for Net Worth
+        function animateValue(id, start, end, duration) {
+            const obj = document.getElementById(id);
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const current = Math.floor(progress * (end - start) + start);
+                obj.innerHTML = `$${current.toLocaleString()}.00`;
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // Run animation on load
+        window.onload = () => {
+            animateValue("total-equity", 0, 102100, 1500);
+        };
+    </script>
+</body>
+</html>

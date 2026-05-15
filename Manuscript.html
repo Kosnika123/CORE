@@ -7,7 +7,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="icon" type="image/svg+xml" href="/Favicon/gemini-svg.svg">
   <link rel="stylesheet" href="/Manuscript.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/js/auth.js"></script>
   <script>
         (function() {
         const savedTheme = localStorage.getItem('core-theme') || 'dark';
@@ -56,7 +57,7 @@
                     <div id="dropdown-name" style="font-size:0.88rem;font-weight:800;color:var(--text-main);">Loading...</div>
                     <div id="dropdown-email" style="font-size:0.75rem;color:var(--text-sub);margin-top:2px;">--</div>
                 </div>
-                <a href="/dashboard/creator.html" class="dropdown-link">
+                <a href="/dashboard/creator.html" class="dropdown-link dashboard-link">
                     <i class="fa-solid fa-chart-pie"></i> Dashboard
                 </a>
                 <a href="/Manuscript.html" class="dropdown-link">
@@ -393,9 +394,10 @@
     </div>
 </footer>
 <script>
+    
     // Supabase Initialization
     const SUPABASE_URL = 'https://jmgstdwpfsyojiukxgbo.supabase.co';
-    const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY'; 
+      const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptZ3N0ZHdwZnN5b2ppdWt4Z2JvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NzQ3NjksImV4cCI6MjA5NDI1MDc2OX0.r0UfhaU-piIxdSnE1-dfX_s4JQ-pVvjrXxHdWMVdEa0';
     const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     // Initials Helper
@@ -422,30 +424,79 @@
         updateThemeIcon(newTheme);
     });
 
-    // Auth logic
+ // Updated Auth logic for Manuscript.html
 async function checkAuth() {
     const { data: { session } } = await _supabase.auth.getSession();
     
+    function normalizeRole(raw) {
+        if (!raw) return null;
+        const value = raw.toString().trim().toLowerCase();
+        if (value === 'admin' || value === 'main_admin') return value;
+        return null;
+    }
+
+    function getDashboardTarget(role) {
+        return ['admin', 'main_admin'].includes(role) ? '/Admin/admin.html' : '/Dashboard/creator.html';
+    }
+
+    function updateDashboardLinks(role) {
+        const target = getDashboardTarget(role);
+        // This fixes the desktop dropdown links
+        document.querySelectorAll('.dashboard-link').forEach(el => {
+            el.href = target;
+        });
+        // This fixes the mobile overlay link
+        const mobileCtaLogin = document.getElementById('mobile-cta-login');
+        if (mobileCtaLogin) {
+            mobileCtaLogin.href = target;
+        }
+    }
+
+    async function resolveRole(user, profile) {
+        const metadataRole = normalizeRole(user?.user_metadata?.role || user?.app_metadata?.role);
+        if (metadataRole) return metadataRole;
+        const profileRole = normalizeRole(profile?.role);
+        if (profileRole) return profileRole;
+        
+        // Hardcoded check for your specific email
+        if (user?.email && ['admin@core.com', 'mainadmin@core.com', 'oshunlaluseth@gmail.com'].includes(user.email.toLowerCase())) {
+            return 'main_admin';
+        }
+        return 'creator'; // Default to creator
+    }
+
     if (session) {
         const user = session.user;
-        const { data: profile } = await _supabase.from('profiles').select('first_name, last_name').eq('id', user.id).maybeSingle();
+        const { data: profile } = await _supabase
+            .from('profiles')
+            .select('first_name, last_name, role')
+            .eq('id', user.id)
+            .maybeSingle();
 
+        const role = await resolveRole(user, profile);
+        
+        // 1. Update the Navigation Links
+        updateDashboardLinks(role);
+
+        // 2. Set Initials and Name (The "OS" Logic)
         const fName = profile?.first_name || user.email?.split('@')[0] || 'C';
         const lName = profile?.last_name || '';
 
-        // UI Updates
         document.getElementById('auth-guest-links').style.display = 'none';
         document.getElementById('profile-container').style.display = 'flex';
         document.getElementById('header-initials').textContent = (fName[0] + (lName[0] || '')).toUpperCase();
         
-        document.getElementById('dropdown-name').textContent = fName + ' ' + lName;
+        document.getElementById('dropdown-name').textContent = [fName, lName].filter(Boolean).join(' ');
         document.getElementById('dropdown-email').textContent = user.email;
 
-        // Mobile UI Updates
-        document.getElementById('mobile-auth-guest').style.display = 'none';
-        document.getElementById('mobile-auth-user').style.display = 'block';
+        // 3. Mobile UI Toggle
+        const mobileCtaLogout = document.getElementById('mobile-cta-logout');
+        const mobileCtaLogin = document.getElementById('mobile-cta-login');
+        if (mobileCtaLogout) mobileCtaLogout.style.display = 'none';
+        if (mobileCtaLogin) mobileCtaLogin.style.display = 'block';
     }
 }
+
     // Dropdown toggles
     document.getElementById('profile-trigger')?.addEventListener('click', (e) => {
         e.stopPropagation();
